@@ -119,3 +119,45 @@ export function loadInstallSetup(): InstallSetup | null {
   }
   return null;
 }
+
+/** Query parameters on the install success page that carry secrets: the one-time session code,
+ * and the claim token, which can take ownership of the store for an hour. (The claim page keeps
+ * its own `?token=`: its form must survive a reload. No-referrer covers it.) */
+export const INSTALL_SECRET_PARAMS = ['session_code', 'claim_token'] as const;
+
+/** The same URL without the install secrets, or null when it carries none. */
+export function withoutInstallSecrets(href: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  let changed = false;
+  for (const name of INSTALL_SECRET_PARAMS) {
+    if (url.searchParams.has(name)) {
+      url.searchParams.delete(name);
+      changed = true;
+    }
+  }
+  return changed ? url.toString() : null;
+}
+
+type HistoryLike = {
+  location: { href: string };
+  history: { state: unknown; replaceState(data: unknown, unused: string, url?: string): void };
+};
+
+/** Drop the install secrets from the address bar (and so from history and later Referer
+ * headers) without a navigation. The page already holds them from its server render.
+ *
+ * `null`, not the current history.state: Next's app router patches replaceState and treats a
+ * state carrying its own `__NA` marker as an internal call, so it would not take the new URL
+ * into the router and would write the old one back on its next history sync. With `null` it
+ * copies its internals itself and adopts the cleaned URL. */
+export function stripInstallSecretsInPlace(win: HistoryLike): boolean {
+  const cleaned = withoutInstallSecrets(win.location.href);
+  if (!cleaned) return false;
+  win.history.replaceState(null, '', cleaned);
+  return true;
+}

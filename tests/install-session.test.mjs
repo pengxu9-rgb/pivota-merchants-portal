@@ -8,6 +8,8 @@ import {
   liveSessionMerchantId,
   needsSwitchConfirm,
   readSignedCodeClaims,
+  stripInstallSecretsInPlace,
+  withoutInstallSecrets,
 } from "../lib/install-session.ts";
 
 const NOW = 1_800_000_000;
@@ -70,4 +72,38 @@ test("claim form link carries the token and shop, encoded", () => {
     "/app/install/claim?token=a.b%2Bc&shop=demo-shop.myshopify.com",
   );
   assert.equal(claimFormHref({ claimToken: "t.s", shop: "" }), "/app/install/claim?token=t.s");
+});
+
+test("the success page URL drops session_code and claim_token and keeps the rest", () => {
+  const href =
+    "https://merchant.example.com/app/install/success?installed=shopify&merchant_id=m1" +
+    "&shop=demo-shop.myshopify.com&status=success&claim_token=c.s&session_code=s.s";
+  const cleaned = withoutInstallSecrets(href);
+  const url = new URL(cleaned);
+  assert.equal(url.searchParams.has("session_code"), false);
+  assert.equal(url.searchParams.has("claim_token"), false);
+  assert.equal(url.searchParams.get("shop"), "demo-shop.myshopify.com");
+  assert.equal(url.searchParams.get("merchant_id"), "m1");
+  assert.equal(withoutInstallSecrets("https://merchant.example.com/app/install/success?shop=x"), null);
+});
+
+test("after mount the address bar no longer carries the secrets, without a navigation", () => {
+  const calls = [];
+  const win = {
+    location: { href: "https://merchant.example.com/app/install/success?shop=x&claim_token=c.s&session_code=s.s" },
+    history: {
+      state: { __NA: true },
+      replaceState(data, unused, url) {
+        calls.push([data, url]);
+        win.location.href = url;
+      },
+    },
+  };
+  assert.equal(stripInstallSecretsInPlace(win), true);
+  assert.equal(calls.length, 1);
+  // null, never the router's own state object: Next's patched replaceState ignores a URL change
+  // made with its internal marker and later restores the old URL.
+  assert.equal(calls[0][0], null);
+  assert.equal(win.location.href, "https://merchant.example.com/app/install/success?shop=x");
+  assert.equal(stripInstallSecretsInPlace(win), false); // nothing left: no second write
 });

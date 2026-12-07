@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 
+import { StripInstallSecrets } from "@/components/portal/StripInstallSecrets";
 import AutoSessionExchange from "./AutoSessionExchange";
 
 export const metadata: Metadata = {
   title: "Pivota installed — Success",
   description:
     "Pivota was installed on your Shopify store. Your read-only catalog and analytics connection is now active.",
+  // The URL carries a one-time session code and a claim token: never send it on as a Referer.
+  referrer: "no-referrer",
 };
 
 const wrap: CSSProperties = {
@@ -85,6 +88,7 @@ export default async function ShopifyInstallSuccessPage({
 
   return (
     <main style={wrap}>
+      <StripInstallSecrets />
       <div style={card}>
         <div style={badge} aria-hidden>
           ✓
