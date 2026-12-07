@@ -8,6 +8,7 @@ import { AuthShell } from '@/components/auth/AuthShell';
 import { useMerchantLanguage } from '@/components/portal/merchant-language-provider';
 import { apiClient } from '@/lib/api-client';
 import { sanitizeAuditFunnelPostLoginPath } from '@/lib/onboarding';
+import { loadInstallSetup } from '@/lib/install-session';
 
 // v2 (AI Revenue Recovery) describes the recovery product here; flag off keeps the earlier copy.
 const RECOVERY_V2 = (process.env.NEXT_PUBLIC_FEATURE_RECOVERY_V2 || 'false').toLowerCase() === 'true';
@@ -25,6 +26,8 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [fromSignup, setFromSignup] = useState(false);
   const [postLoginPath, setPostLoginPath] = useState('');
+  // Set when this tab held a Shopify install session (no account yet) that has since ended.
+  const [installShop, setInstallShop] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -38,6 +41,8 @@ export default function LoginPage() {
     }
 
     setFromSignup(signupFlag);
+    const installSetup = loadInstallSetup();
+    setInstallShop(installSetup ? installSetup.shop || 'your store' : null);
     setPostLoginPath(sanitizeAuditFunnelPostLoginPath(params.get('next')));
   }, []);
 
@@ -156,6 +161,13 @@ export default function LoginPage() {
         {fromSignup ? (
           <div className="rounded-[20px] border border-[color:rgba(63,118,95,0.16)] bg-[color:var(--merchant-success-soft)] px-4 py-3 text-sm text-[color:var(--merchant-success)]">
             {t('auth.login.fromSignupSuccess')}
+          </div>
+        ) : null}
+
+        {installShop ? (
+          <div className="rounded-[20px] border border-[color:var(--merchant-line-strong)] px-4 py-3 text-sm text-[color:var(--merchant-ink)]">
+            Your setup session for {installShop} has ended. Open Pivota again from your Shopify
+            admin to continue, or sign in if you already finished setup.
           </div>
         ) : null}
 

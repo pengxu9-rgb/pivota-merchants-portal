@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from 'react';
 import { API_CONFIG } from '@/lib/config';
+import { INSTALL_SETUP_KEY } from '@/lib/install-session';
 
 const field: CSSProperties = {
   width: '100%',
@@ -74,6 +75,12 @@ export default function ClaimForm({ token, shop }: { token: string; shop: string
       localStorage.setItem('merchant_token', data.token);
       localStorage.setItem('merchant_user', JSON.stringify(data.user));
       localStorage.setItem('merchant_id', data.user?.merchant_id || '');
+      // Setup is finished: the install session's "Finish setup" banner and login hint go away.
+      try {
+        sessionStorage.removeItem(INSTALL_SETUP_KEY);
+      } catch {
+        // storage off: nothing was saved either
+      }
 
       window.location.href = '/dashboard/integrations';
     } catch {
