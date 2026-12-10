@@ -6,6 +6,7 @@ import { apiClient } from "@/lib/api-client";
 import { MerchantAppShell } from "@/components/ui/merchant-app-shell";
 import dynamic from "next/dynamic";
 import { useMerchantLanguage } from "@/components/portal/merchant-language-provider";
+import { InstallSetupBanner } from "@/components/portal/InstallSetupBanner";
 
 // Inline env check (not FEATURE_FLAGS.RECOVERY_V2) so the minifier folds it to
 // false with the flag off and drops the dynamic import: no v2 code in this
@@ -147,6 +148,7 @@ export default function DashboardLayout({
   if (RecoveryShell) {
     return (
       <RecoveryShell pathname={pathname} user={user} onLogout={handleLogout}>
+        <InstallSetupBanner />
         {children}
       </RecoveryShell>
     );
@@ -161,6 +163,7 @@ export default function DashboardLayout({
       user={user}
       catalogSynced={catalogSynced}
     >
+      <InstallSetupBanner />
       {children}
     </MerchantAppShell>
   );

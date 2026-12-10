@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 
+import { StripInstallSecrets } from "@/components/portal/StripInstallSecrets";
+import AutoSessionExchange from "./AutoSessionExchange";
+
 export const metadata: Metadata = {
   title: "Pivota installed — Success",
   description:
     "Pivota was installed on your Shopify store. Your read-only catalog and analytics connection is now active.",
+  // The URL carries a one-time session code and a claim token: never send it on as a Referer.
+  referrer: "no-referrer",
 };
 
 const wrap: CSSProperties = {
@@ -56,9 +61,19 @@ const btn: CSSProperties = {
 export default async function ShopifyInstallSuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ claim_token?: string; shop?: string }>;
+  searchParams: Promise<{
+    claim_token?: string;
+    session_code?: string;
+    merchant_id?: string;
+    shop?: string;
+  }>;
 }) {
-  const { claim_token: claimToken, shop } = await searchParams;
+  const {
+    claim_token: claimToken,
+    session_code: sessionCode,
+    merchant_id: merchantId,
+    shop,
+  } = await searchParams;
 
   // An App Store install creates a shell merchant with no user account, so sending
   // the installer straight to /dashboard would dead-end them at a login they cannot
@@ -73,6 +88,7 @@ export default async function ShopifyInstallSuccessPage({
 
   return (
     <main style={wrap}>
+      <StripInstallSecrets />
       <div style={card}>
         <div style={badge} aria-hidden>
           ✓
@@ -85,13 +101,26 @@ export default async function ShopifyInstallSuccessPage({
           can&rsquo;t change your products or orders.
         </p>
         <p style={p}>
-          {claimToken
-            ? "One last step: set up your account to see your AI-readiness score and recommendations."
-            : "Open the dashboard to review your AI-readiness score and recommendations."}
+          {sessionCode
+            ? "Taking you to your dashboard to review your AI-readiness score and recommendations."
+            : claimToken
+              ? "One last step: set up your account to see your AI-readiness score and recommendations."
+              : "Open the dashboard to review your AI-readiness score and recommendations."}
         </p>
-        <a href={ctaHref} style={btn}>
-          {ctaLabel}
-        </a>
+        {/* An App Store install of an unclaimed store also brings a one-time session code: the
+            installer is signed in straight away and finishes account setup from the dashboard. */}
+        {sessionCode ? (
+          <AutoSessionExchange
+            sessionCode={sessionCode}
+            claimToken={claimToken}
+            merchantId={merchantId}
+            shop={shop}
+          />
+        ) : (
+          <a href={ctaHref} style={btn}>
+            {ctaLabel}
+          </a>
+        )}
         <p style={muted}>
           Need help? Contact{" "}
           <a href="mailto:support@pivota.cc">support@pivota.cc</a>.

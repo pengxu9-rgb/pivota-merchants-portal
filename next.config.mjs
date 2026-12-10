@@ -56,6 +56,13 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // The install pages carry one-time install secrets in their query string (session code,
+  // claim token). No page under /app/install may leak its URL through a Referer header.
+  async headers() {
+    return [
+      { source: "/app/install/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+    ];
+  },
   async redirects() {
     if (!RECOVERY_V2) return [];
     return RECOVERY_V2_REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: false }));

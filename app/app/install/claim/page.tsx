@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   title: "Finish setting up Pivota",
   description:
     "Connect your newly installed Shopify store to a Pivota account to see your AI-readiness score.",
+  // The URL carries the claim token: never send it on as a Referer.
+  referrer: "no-referrer",
 };
 
 const wrap: CSSProperties = {
