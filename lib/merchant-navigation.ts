@@ -192,28 +192,6 @@ export const adminNavigation: MerchantNavigationItem[] = [
     matchPrefixes: ["/dashboard/mcp"],
     description: "Control plane",
   },
-  ...(FEATURE_FLAGS.PLATFORM_ONBOARDING_V2
-    ? [
-        {
-          label: "Platform onboarding",
-          href: "/dashboard/platform-onboarding",
-          icon: Zap,
-          matchPrefixes: ["/dashboard/platform-onboarding"],
-          description: "Onboarding ops",
-        },
-      ]
-    : []),
-  ...(FEATURE_FLAGS.PLATFORM_ORDERS_V1
-    ? [
-        {
-          label: "Platform orders",
-          href: "/dashboard/platform-orders",
-          icon: ShoppingBag,
-          matchPrefixes: ["/dashboard/platform-orders"],
-          description: "Internal orders",
-        },
-      ]
-    : []),
 ];
 
 export function isNavigationItemActive(

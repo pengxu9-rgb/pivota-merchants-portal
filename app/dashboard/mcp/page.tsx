@@ -20,12 +20,11 @@ export default function MCPPage() {
   const [mcpStatus, setMcpStatus] = useState<any>(null);
   const [testing, setTesting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [platformOnboarding, setPlatformOnboarding] = useState<any | null>(null);
   const [platformSummaries, setPlatformSummaries] = useState<any[] | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
   const [catalogTotal, setCatalogTotal] = useState(0);
-  const [catalogFilter, setCatalogFilter] = useState<'all' | 'shopify' | 'wix' | 'woocommerce' | 'bigcommerce' | 'amazon' | 'temu'>('all');
+  const [catalogFilter, setCatalogFilter] = useState<'all' | 'shopify' | 'wix' | 'woocommerce' | 'bigcommerce'>('all');
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogPage, setCatalogPage] = useState(1);
   const catalogPageSize = 20;
@@ -64,7 +63,6 @@ export default function MCPPage() {
 
       if (!merchantId) {
         setMcpStatus(defaultStatus);
-        setPlatformOnboarding(null);
         setPlatformSummaries(null);
         setCatalogProducts([]);
         setCatalogTotal(0);
@@ -84,19 +82,6 @@ export default function MCPPage() {
         console.warn('Stores failed:', err);
         return [];
       });
-
-      // Platform Onboarding v2 status (optional, behind feature flag)
-      try {
-        const onboardingResp = await apiClient.get(`/platform-onboarding/${merchantId}`);
-        const onboardingData = onboardingResp.data || onboardingResp;
-        setPlatformOnboarding(onboardingData);
-      } catch (err: any) {
-        if (err?.response?.status === 404) {
-          setPlatformOnboarding(null);
-        } else {
-          console.warn('Platform onboarding status failed:', err?.response?.status || err);
-        }
-      }
 
       // Platform catalog summary from products_cache (optional)
       try {
@@ -164,7 +149,7 @@ export default function MCPPage() {
   };
 
   const loadCatalogProducts = async (
-    platform: 'all' | 'shopify' | 'wix' | 'woocommerce' | 'bigcommerce' | 'amazon' | 'temu' = catalogFilter,
+    platform: 'all' | 'shopify' | 'wix' | 'woocommerce' | 'bigcommerce' = catalogFilter,
     page: number = catalogPage
   ) => {
     const merchantId = localStorage.getItem('merchant_id') || '';
@@ -608,72 +593,40 @@ export default function MCPPage() {
         </div>
       </div>
 
-      {/* Platform onboarding & catalog status */}
-      {(platformOnboarding || (platformSummaries && platformSummaries.length > 0)) && (
+      {/* Catalog status by platform */}
+      {platformSummaries && platformSummaries.length > 0 && (
         <div className="bg-white rounded-lg shadow">
           <div className="px-6 py-4 border-b">
             <h2 className="text-lg font-semibold text-gray-900">Platform Catalog Status</h2>
             <p className="text-sm text-gray-600">
-              High level view of your platform onboarding record and imported catalog (Amazon, Temu, etc.).
+              Products in your catalog, by store platform.
             </p>
           </div>
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-            <div>
-              <h3 className="font-semibold text-gray-900 mb-2">Onboarding record</h3>
-              {platformOnboarding ? (
-                <div className="space-y-1 text-gray-700 text-sm">
-                  <p>
-                    <span className="font-medium">Onboarding ID:</span>{' '}
-                    {platformOnboarding.onboarding_id}
-                  </p>
-                  <p>
-                    <span className="font-medium">Status:</span>{' '}
-                    {platformOnboarding.status || 'unknown'}
-                  </p>
-                  {platformOnboarding.platform_profile && (
-                    <p className="text-xs text-gray-500">
-                      Source type:{' '}
-                      {platformOnboarding.platform_profile.source_type || 'not specified'}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <p className="text-xs text-gray-500">
-                  No platform onboarding record found for this merchant. You can create one from the
-                  Platform Onboarding page.
-                </p>
-              )}
-            </div>
+          <div className="p-6 text-sm">
             <div>
               <h3 className="font-semibold text-gray-900 mb-2">Platforms in catalog</h3>
-              {platformSummaries && platformSummaries.length > 0 ? (
-                <div className="overflow-x-auto text-xs">
-                  <table className="min-w-full text-left">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50">
-                        <th className="px-2 py-1 font-medium text-slate-700">Platform</th>
-                        <th className="px-2 py-1 font-medium text-slate-700">Products</th>
-                        <th className="px-2 py-1 font-medium text-slate-700">Last Sync</th>
+              <div className="overflow-x-auto text-xs">
+                <table className="min-w-full text-left">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50">
+                      <th className="px-2 py-1 font-medium text-slate-700">Platform</th>
+                      <th className="px-2 py-1 font-medium text-slate-700">Products</th>
+                      <th className="px-2 py-1 font-medium text-slate-700">Last Sync</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {platformSummaries.map((p) => (
+                      <tr key={p.platform} className="border-b border-slate-100">
+                        <td className="px-2 py-1 text-slate-700 uppercase">{p.platform}</td>
+                        <td className="px-2 py-1 text-slate-700">{p.product_count ?? 0}</td>
+                        <td className="px-2 py-1 text-slate-700">
+                          {formatDateTime(p.last_sync || null)}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {platformSummaries.map((p) => (
-                        <tr key={p.platform} className="border-b border-slate-100">
-                          <td className="px-2 py-1 text-slate-700 uppercase">{p.platform}</td>
-                          <td className="px-2 py-1 text-slate-700">{p.product_count ?? 0}</td>
-                          <td className="px-2 py-1 text-slate-700">
-                            {formatDateTime(p.last_sync || null)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="text-xs text-gray-500">
-                  No products imported yet via platform reports or sync jobs.
-                </p>
-              )}
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -685,7 +638,7 @@ export default function MCPPage() {
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Unified Catalog (products_cache)</h2>
             <p className="text-sm text-gray-600">
-              Amazon/Temu reports + Shopify/Wix cache in one view. Data comes from the platform import worker.
+              Products from your connected stores in one view.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -698,8 +651,6 @@ export default function MCPPage() {
               className="px-3 py-2 border rounded-lg text-sm"
             >
               <option value="all">All platforms</option>
-              <option value="amazon">Amazon</option>
-              <option value="temu">Temu</option>
               <option value="shopify">Shopify</option>
               <option value="wix">Wix</option>
               <option value="woocommerce">WooCommerce</option>
