@@ -10,8 +10,6 @@ steps:
 - name: gcr.io/cloud-builders/docker
   args: ['build', '-f', 'infra/gcp/Dockerfile',
     '--build-arg', 'NEXT_PUBLIC_API_URL=https://api.pivota.cc',
-    '--build-arg', 'NEXT_PUBLIC_FEATURE_PLATFORM_ORDERS_ACP=true',
-    '--build-arg', 'NEXT_PUBLIC_FEATURE_PLATFORM_ORDERS_V1=true',
     '--build-arg', 'NEXT_PUBLIC_FEATURE_AI_READINESS_HOME=true',
     '--build-arg', 'NEXT_PUBLIC_CONSUMER_ANSWER_ENABLED=${_CONSUMER_CAPTURE}',
     '--build-arg', 'NEXT_PUBLIC_FEATURE_RECOVERY_V2=${_RECOVERY_V2}',

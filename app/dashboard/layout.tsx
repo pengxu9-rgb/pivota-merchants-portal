@@ -15,11 +15,7 @@ const RecoveryShell = (process.env.NEXT_PUBLIC_FEATURE_RECOVERY_V2 || "false").t
   ? dynamic(() => import("@/components/recovery-v2/RecoveryShell").then((m) => m.RecoveryShell))
   : null;
 
-const INTERNAL_ONLY_PREFIXES = [
-  "/dashboard/mcp",
-  "/dashboard/platform-onboarding",
-  "/dashboard/platform-orders",
-];
+const INTERNAL_ONLY_PREFIXES = ["/dashboard/mcp"];
 
 const INTERNAL_ALLOWED_ROLES = new Set([
   "admin",
