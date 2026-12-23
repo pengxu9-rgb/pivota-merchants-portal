@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, AlertCircle, CheckCircle } from 'lucide-react';
+import PasswordInput from '@/components/PasswordInput';
 import { useMerchantLanguage } from '@/components/portal/merchant-language-provider';
 import { API_CONFIG } from '@/lib/config';
 
@@ -107,8 +108,8 @@ function ResetPasswordForm() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 {t('auth.reset.newPasswordLabel')}
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                label={t('auth.reset.newPasswordLabel')}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
@@ -125,8 +126,8 @@ function ResetPasswordForm() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 {t('auth.reset.confirmPasswordLabel')}
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                label={t('auth.reset.confirmPasswordLabel')}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required

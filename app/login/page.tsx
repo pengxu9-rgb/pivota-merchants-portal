@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Loader2, ShoppingBag, Sparkles, Store } from 'lucide-react';
 import { AuthShell } from '@/components/auth/AuthShell';
+import PasswordInput from '@/components/PasswordInput';
 import { useMerchantLanguage } from '@/components/portal/merchant-language-provider';
 import { apiClient } from '@/lib/api-client';
 import { sanitizeAuditFunnelPostLoginPath } from '@/lib/onboarding';
@@ -204,9 +205,9 @@ export default function LoginPage() {
                 {t('auth.login.forgotPassword')}
               </Link>
             </div>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
+              label={t('auth.login.passwordLabel')}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required

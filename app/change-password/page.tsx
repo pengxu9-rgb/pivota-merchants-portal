@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, AlertCircle, CheckCircle } from 'lucide-react';
+import PasswordInput from '@/components/PasswordInput';
 import { useMerchantLanguage } from '@/components/portal/merchant-language-provider';
 import { API_CONFIG } from '@/lib/config';
 
@@ -99,8 +100,8 @@ export default function ChangePasswordPage() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               {t('auth.change.currentPasswordLabel')}
               </label>
-            <input
-              type="password"
+            <PasswordInput
+              label={t('auth.change.currentPasswordLabel')}
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               required
@@ -113,8 +114,8 @@ export default function ChangePasswordPage() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               {t('auth.change.newPasswordLabel')}
             </label>
-            <input
-              type="password"
+            <PasswordInput
+              label={t('auth.change.newPasswordLabel')}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
@@ -130,8 +131,8 @@ export default function ChangePasswordPage() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               {t('auth.change.confirmPasswordLabel')}
               </label>
-            <input
-              type="password"
+            <PasswordInput
+              label={t('auth.change.confirmPasswordLabel')}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required

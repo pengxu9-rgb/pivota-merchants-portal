@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { AlertCircle, User, Bell, Shield, Save, Loader2, Lock, Languages, Zap } from 'lucide-react';
 import { PortalLanguageSwitcher } from '@/components/portal/portal-language-switcher';
+import PasswordInput from '@/components/PasswordInput';
 import { useMerchantLanguage } from '@/components/portal/merchant-language-provider';
 import { apiClient } from '@/lib/api-client';
 import dynamic from 'next/dynamic';
@@ -520,8 +521,8 @@ function LegacySettingsPage({ v2 = false }: { v2?: boolean }) {
               <label className="block text-sm font-medium text-[color:var(--merchant-muted-strong)] mb-2">
                 {t('settings.currentPassword')}
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                label={t('settings.currentPassword')}
                 value={passwordForm.currentPassword}
                 onChange={(event) =>
                   setPasswordForm((current) => ({ ...current, currentPassword: event.target.value }))
@@ -537,8 +538,8 @@ function LegacySettingsPage({ v2 = false }: { v2?: boolean }) {
                 <label className="block text-sm font-medium text-[color:var(--merchant-muted-strong)] mb-2">
                   {t('settings.newPassword')}
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
+                  label={t('settings.newPassword')}
                   value={passwordForm.newPassword}
                   onChange={(event) =>
                     setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))
@@ -552,8 +553,8 @@ function LegacySettingsPage({ v2 = false }: { v2?: boolean }) {
                 <label className="block text-sm font-medium text-[color:var(--merchant-muted-strong)] mb-2">
                   {t('settings.confirmNewPassword')}
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
+                  label={t('settings.confirmNewPassword')}
                   value={passwordForm.confirmPassword}
                   onChange={(event) =>
                     setPasswordForm((current) => ({ ...current, confirmPassword: event.target.value }))
