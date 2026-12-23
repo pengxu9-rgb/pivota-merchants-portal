@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type CSSProperties } from 'react';
+import PasswordInput from '@/components/PasswordInput';
 import { API_CONFIG } from '@/lib/config';
 import { INSTALL_SETUP_KEY } from '@/lib/install-session';
 
@@ -113,17 +114,19 @@ export default function ClaimForm({ token, shop }: { token: string; shop: string
         <label style={label} htmlFor="claim-password">
           Password
         </label>
-        <input
-          id="claim-password"
-          type="password"
-          required
-          minLength={8}
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={field}
-          placeholder="At least 8 characters"
-        />
+        <div style={{ marginTop: field.marginTop }}>
+          <PasswordInput
+            id="claim-password"
+            label="Password"
+            required
+            minLength={8}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={{ ...field, marginTop: 0 }}
+            placeholder="At least 8 characters"
+          />
+        </div>
         <div style={{ fontSize: 13, color: '#6b7280', marginTop: 6 }}>
           Already have a Pivota account? Enter its email and password and we&rsquo;ll add{' '}
           {shop || 'this store'} to it. Otherwise we&rsquo;ll create your account.

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { FormEvent } from 'react';
 import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
+import PasswordInput from '@/components/PasswordInput';
 import { useMerchantLanguage } from '@/components/portal/merchant-language-provider';
 import { APP_CONFIG } from '@/lib/config';
 import type { RegistrationFormData } from '@/lib/onboarding';
@@ -194,8 +195,9 @@ export default function RegistrationStep({
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className={labelClassName}>{t('auth.registration.passwordLabel')}</span>
-              <input
-                type="password"
+              <PasswordInput
+                label={t('auth.registration.passwordLabel')}
+                aria-describedby="registration-password-help"
                 required
                 value={formData.password}
                 onChange={(event) => onChange('password', event.target.value)}
@@ -204,15 +206,16 @@ export default function RegistrationStep({
                 minLength={8}
                 autoComplete="new-password"
               />
-              <span className="mt-1.5 block text-xs text-[color:var(--merchant-muted)]">
+              <span id="registration-password-help" className="mt-1.5 block text-xs text-[color:var(--merchant-muted)]">
                 {t('auth.registration.passwordHelp')}
               </span>
             </label>
 
             <label className="block">
               <span className={labelClassName}>{t('auth.registration.confirmPasswordLabel')}</span>
-              <input
-                type="password"
+              <PasswordInput
+                label={t('auth.registration.confirmPasswordLabel')}
+                aria-describedby={passwordsMismatch ? 'registration-password-mismatch' : undefined}
                 required
                 value={formData.confirm_password}
                 onChange={(event) => onChange('confirm_password', event.target.value)}
@@ -221,7 +224,7 @@ export default function RegistrationStep({
                 autoComplete="new-password"
               />
               {passwordsMismatch ? (
-                <span className="mt-1.5 block text-xs text-[color:var(--merchant-critical)]">
+                <span id="registration-password-mismatch" className="mt-1.5 block text-xs text-[color:var(--merchant-critical)]">
                   {t('auth.signup.passwordMismatch')}
                 </span>
               ) : null}
