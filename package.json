@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.6",
-    "eslint": "9.39.5"
+    "eslint": "9.39.5",
+    "playwright-core": "1.65.2"
   }
 }
