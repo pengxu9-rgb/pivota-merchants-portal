@@ -28,12 +28,19 @@ This app (the merchant portal) serves [https://merchant.pivota.cc](https://merch
 service `merchants-portal` (GCP project `pivota-prod`, region `us-west1`). The Vercel project was disconnected
 from Git on 2026-09-26 and serves nothing.
 
-Releases are two steps, so browser acceptance happens before promotion:
+The **Build** workflow runs on pull requests and merges to `main`.
 
-1. **Merge to `main`** → `Deploy candidate` builds the `infra/gcp/cloudbuild.yaml` recipe and deploys it as a
-   **0%-traffic** revision tagged `candidate`, served at https://merchant-candidate.pivota.cc. Production does not move.
-2. **Run `Promote`** (Actions tab) with the accepted commit's sha → 100% of merchant.pivota.cc. Passing an earlier
-   release's sha is the rollback.
+1. Build the runtime image and run the unit and render checks. Only a merged PR at the
+   tip of `main` can enter the release job. It loads the image produced by that same run.
+2. Stage the immutable image digest at [merchant-candidate.pivota.cc](https://merchant-candidate.pivota.cc)
+   with zero production traffic. Check the revision, existing traffic split and Next.js build ID.
+   Chrome must pass the anonymous browser checks before promotion.
+3. Recheck the candidate, traffic and tip of `main`. Route 100% to that exact revision and
+   repeat the browser and build-ID checks at [merchant.pivota.cc](https://merchant.pivota.cc).
+
+A failed candidate check leaves the previous revision serving. If a release fails, including
+after promotion, fix or revert the change in a new PR and merge it through the same workflow.
+There is no manual promotion or SHA selector.
 
 Build args and the `_CONSUMER_CAPTURE` opt-in live only in `infra/gcp/cloudbuild.yaml`;
 `infra/gcp/docker-build-args.sh` feeds exactly those to the Actions builds. `Build` checks every PR.

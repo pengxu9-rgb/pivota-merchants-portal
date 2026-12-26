@@ -1,16 +1,10 @@
-# Builds every PR (and main) with the release recipe in infra/gcp/cloudbuild.yaml.
-#
-# Vercel used to build each PR; that Git integration was disconnected on 2026-09-26
-# when merchant.pivota.cc had long since moved to Cloud Run. Without this, a PR that
-# cannot build merges green and only fails in the candidate deploy. The builder stage
-# is the whole `next build`, with exactly the args a release uses.
+# Test every PR. Only the image built for a merged PR on main can receive traffic.
 name: Build
 
 on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
 
 concurrency:
   group: build-${{ github.event_name == 'push' && github.sha || github.ref }}
@@ -19,17 +13,31 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  REPO: us-west1-docker.pkg.dev/pivota-prod/cloud-run-source-deploy/merchants-portal
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Build (release args, builder stage)
+      - name: Build and check the release image
         run: |
-          mapfile -t args < <(infra/gcp/docker-build-args.sh "${GITHUB_SHA}")
-          # args end with the build context; stop at the builder stage (no push, no runner).
-          docker "${args[@]:0:${#args[@]}-1}" --target builder "${args[-1]}"
+          infra/gcp/docker-build-args.sh "$GITHUB_SHA" > "$RUNNER_TEMP/args"
+          mapfile -t args < "$RUNNER_TEMP/args"
+          docker "${args[@]}"
+          docker run --rm --entrypoint cat "$REPO:$GITHUB_SHA" .next/BUILD_ID
+      - name: Save this exact image for release
+        if: github.event_name == 'push'
+        run: docker save "$REPO:$GITHUB_SHA" -o "$RUNNER_TEMP/merchant.tar"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: merchant-image
+          path: ${{ runner.temp }}/merchant.tar
+          retention-days: 1
+          if-no-files-found: error
 
   # Unit tests (tests/*.test.mjs import .ts files directly, which needs Node's
   # built-in type stripping — Node 24) and the offline render/contract
@@ -55,3 +63,45 @@ jobs:
             npm run -s "$s"
             echo "::endgroup::"
           done
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: deploy-merchants-portal
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm this is a merged PR at the tip of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash infra/gcp/check-merge.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: merchant-image
+          path: ${{ runner.temp }}
+      - name: Load the tested image
+        run: docker load -i "$RUNNER_TEMP/merchant.tar"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install browser test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/371394967380/locations/global/workloadIdentityPools/github-actions/providers/github-frontends
+          service_account: sa-merchants-portal-deploy@pivota-prod.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Publish, stage, check in Chrome, promote and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash infra/gcp/release.sh

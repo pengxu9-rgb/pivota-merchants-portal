@@ -1,8 +1,6 @@
 # Consumer capture is opt-in at build time, after compatible backend/gateway release.
-# _RECOVERY_V2 turns on the AI Revenue Recovery v2 portal. A merge stages the
-# flag-on build as a 0% candidate at merchant-candidate.pivota.cc; it reaches
-# production only when it is promoted (promote.yml, a separate manual step).
-# Set back to 'false' to roll back.
+# _RECOVERY_V2 enables the AI Revenue Recovery v2 portal. Change flags via
+# pull request. The merge workflow browser-tests a 0% candidate before promotion.
 substitutions:
   _CONSUMER_CAPTURE: 'true'
   _RECOVERY_V2: 'true'
