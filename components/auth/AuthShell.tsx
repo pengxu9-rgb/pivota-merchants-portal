@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { Mail, Store } from 'lucide-react';
+import { BookOpen, Mail, Store } from 'lucide-react';
 import { useMerchantLanguage } from '@/components/portal/merchant-language-provider';
 import dynamic from 'next/dynamic';
 import { APP_CONFIG } from '@/lib/config';
@@ -189,6 +189,16 @@ export function AuthShell({
 
             {progress ? <div className="mt-6">{progress}</div> : null}
             <div className={progress ? 'mt-6' : 'mt-8'}>{children}</div>
+          </div>
+          <div className="mt-4 text-center">
+            <Link
+              href="/agents"
+              hrefLang="en"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[color:var(--merchant-brand)] underline-offset-4 hover:underline"
+            >
+              <BookOpen size={16} aria-hidden />
+              {t('auth.shell.agentGuide')}
+            </Link>
           </div>
         </section>
       </div>
