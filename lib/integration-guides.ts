@@ -94,12 +94,12 @@ export const normalizeIntegrationGuideKey = (
 const officialLinks: Record<IntegrationGuideKey, IntegrationGuideLink[]> = {
   shopify: [
     {
-      label: "Shopify custom apps",
-      href: "https://help.shopify.com/en/manual/apps/custom-apps",
+      label: "Create an app in Shopify Dev Dashboard",
+      href: "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard",
     },
     {
-      label: "Shopify admin custom app access tokens",
-      href: "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens/generate-app-access-tokens-admin",
+      label: "Shopify client credentials",
+      href: "https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant",
     },
   ],
   wix: [
@@ -169,43 +169,33 @@ const enGuides: Record<IntegrationGuideKey, IntegrationGuide> = {
     name: "Shopify",
     title: "Connect Shopify with a custom app",
     summary:
-      "Pivota connects to Shopify using your MyShopify domain and app credentials from an admin-created custom app. This lets Pivota validate the store, sync catalog data, and prepare order and webhook flows without replacing Shopify.",
+      "Use this form to connect your Shopify catalog to Pivota. Connecting the catalog does not enable automated checkout.",
     requiredFields: [
       "Store domain, for example mystore.myshopify.com",
-      "Client ID from the Shopify app API credentials page",
-      "Client Secret from the same Shopify app API credentials page",
+      "Client ID and Client Secret from the same custom app",
     ],
     fieldMappings: [
-      "Shopify API key maps to Pivota Client ID.",
-      "Shopify API secret key maps to Pivota Client Secret.",
-      "The store domain must be the canonical myshopify.com domain, not only the public brand domain.",
+      "Enter your myshopify.com address in Store Domain.",
+      "Copy the app’s Client ID to Client ID and its Secret to Client Secret.",
     ],
     prerequisites: [
-      "You need Shopify admin access with permission to create or manage custom apps.",
-      "Custom app development must be enabled for the store.",
-      "Use the same store environment you want Pivota to sync and validate.",
+      "Your Shopify organization must own both the app and the store.",
+      "You need permission to manage the app and install it on this store.",
     ],
     steps: [
-      "Open Shopify Admin > Settings > Apps and sales channels > Develop apps.",
-      "Create a new custom app for Pivota, or open the existing Pivota app if one already exists.",
-      "Configure Admin API scopes: read_products, read_orders, read_fulfillments, write_orders, write_webhooks, and read_discounts.",
-      "Install the app in the Shopify store after scopes are configured.",
-      "Open the app's API credentials page and copy the API key and API secret key.",
-      "Paste the API key into Pivota Client ID and the API secret key into Pivota Client Secret.",
-      "Paste the MyShopify domain into Store Domain, then connect.",
+      "In Shopify Dev Dashboard, open Apps and create or select the custom app for this connection.",
+      "In Versions, include read_products for catalog access. Release the version and install it on the store you want to sync.",
+      "Open the app’s Settings to find its Client ID and Secret.",
+      "Enter the store domain, Client ID and Client Secret in the signed-in Pivota portal and select Connect Store.",
     ],
     pitfalls: [
-      "Do not paste a storefront domain like brand.com if the MyShopify domain is available.",
-      "If scopes are changed later, reinstall or refresh the app credentials before reconnecting.",
-      "Missing read_discounts can block discount and promotion reads even when product sync works.",
+      "Keep the secret out of chat and email. Never enter your Shopify password here.",
+      "Catalog sync does not require permission to create orders.",
+      "If you change permissions, approve the updated permissions in Shopify before reconnecting.",
     ],
     validationNotes: [
-      "Pivota exchanges the client ID and client secret for an Admin access token, then checks Shopify Admin API /shop.json.",
-      "If the Storefront API token can be created from the Admin token, Pivota stores it for pricing and checkout-related flows.",
-      "If Shopify returns 401 or 403, recheck the app credentials, scopes, and store ownership.",
-    ],
-    optionalNotes: [
-      "The recommended path is \"Connect with Shopify\", which installs Pivota's read-only app via Shopify OAuth - no credentials needed. The custom app steps below are the advanced fallback.",
+      "Pivota uses the app credentials to request an access token and verify the store with Shopify.",
+      "If Shopify returns 401 or 403, check the app credentials, permissions and store ownership.",
     ],
     officialLinks: officialLinks.shopify,
   },
@@ -495,16 +485,20 @@ const enGuides: Record<IntegrationGuideKey, IntegrationGuide> = {
 const zhGuides: Record<IntegrationGuideKey, IntegrationGuide> = {
   shopify: {
     ...enGuides.shopify,
-    title: "通过 custom app 连接 Shopify",
+    title: "通过自定义应用连接 Shopify",
     summary:
-      "Pivota 使用 MyShopify 域名和 Shopify 后台创建的 custom app 凭据连接店铺，用于验证店铺、同步目录，并为订单和 webhook 流程做准备，不替代 Shopify。",
-    requiredFields: ["店铺域名，例如 mystore.myshopify.com", "Shopify app API credentials 页面里的 Client ID", "同一个 Shopify app API credentials 页面里的 Client Secret"],
-    fieldMappings: ["Shopify API key 对应 Pivota Client ID。", "Shopify API secret key 对应 Pivota Client Secret。", "店铺域名应使用 myshopify.com 域名，而不只是品牌官网域名。"],
-    prerequisites: ["你需要有权限创建或管理 Shopify custom app。", "店铺需要启用 custom app development。", "请使用你希望 Pivota 同步和验证的同一个店铺环境。"],
-    steps: ["打开 Shopify Admin > Settings > Apps and sales channels > Develop apps。", "为 Pivota 创建一个 custom app，或打开已有的 Pivota app。", "配置 Admin API scopes：read_products、read_orders、read_fulfillments、write_orders、write_webhooks、read_discounts。", "配置完成后把 app 安装到 Shopify 店铺。", "打开 app 的 API credentials 页面，复制 API key 和 API secret key。", "把 API key 填入 Pivota Client ID，把 API secret key 填入 Pivota Client Secret。", "把 MyShopify 域名填入 Store Domain，然后连接。"],
-    pitfalls: ["如果有 MyShopify 域名，不要只填 brand.com 这类品牌官网域名。", "后续如果改过 scopes，需要重新安装或刷新 app 凭据后再 reconnect。", "缺少 read_discounts 时，即使商品同步正常，也可能无法读取折扣和促销。"],
-    validationNotes: ["Pivota 会用 client ID 和 client secret 换取 Admin access token，然后检查 Shopify Admin API /shop.json。", "如果能通过 Admin token 创建 Storefront API token，Pivota 会保存它用于定价和 checkout 相关流程。", "如果 Shopify 返回 401 或 403，请重新检查 app 凭据、scopes 和店铺归属。"],
-    optionalNotes: ["推荐使用「连接 Shopify」，通过 Shopify OAuth 安装 Pivota 只读 app，无需任何凭据。下面的 custom app 步骤是高级备用方式。"],
+      "使用此表单将 Shopify 商品目录连接到 Pivota。连接目录不会启用自动结账。",
+    requiredFields: ["店铺域名，例如 mystore.myshopify.com", "同一个自定义应用的 Client ID 和 Client Secret"],
+    fieldMappings: ["在「店铺域名」中填写 myshopify.com 域名。", "将应用的 Client ID 填入 Client ID，将 Secret 填入 Client Secret。"],
+    prerequisites: ["应用和店铺必须属于同一 Shopify 组织。", "你需要有权管理应用并将其安装到此店铺。"],
+    steps: [
+      "在 Shopify Dev Dashboard 中打开 Apps，创建或选择用于此次连接的自定义应用。",
+      "在 Versions 中添加 read_products 权限以读取商品目录。发布该版本并将应用安装到要同步的店铺。",
+      "打开应用的 Settings，查看 Client ID 和 Secret。",
+      "登录 Pivota 商家门户，填写店铺域名、Client ID 和 Client Secret，然后点击「连接店铺」。",
+    ],
+    pitfalls: ["请勿通过聊天或邮件发送密钥，也不要在此输入 Shopify 密码。", "同步商品目录无需创建订单的权限。", "如有权限变更，请先在 Shopify 中批准新权限，再重新连接。"],
+    validationNotes: ["Pivota 会使用应用凭据获取访问令牌，并向 Shopify 验证店铺。", "如果 Shopify 返回 401 或 403，请检查应用凭据、权限和店铺归属。"],
   },
   wix: {
     ...enGuides.wix,

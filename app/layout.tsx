@@ -5,6 +5,7 @@ import "@fontsource/cormorant-garamond/500.css";
 import "@fontsource/cormorant-garamond/600.css";
 import { MerchantLanguageProvider } from "@/components/portal/merchant-language-provider";
 import { FEATURE_FLAGS } from "@/lib/config";
+import { indexUrl } from "@/lib/merchant-guide";
 import "./globals.css";
 // Recovery v2: design tokens (new :root custom properties, unused by existing
 // pages) and a few `body.rv2` base rules (the body class only exists with the
@@ -25,6 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <link rel="describedby" type="text/plain" title="Pivota merchant guides" href={indexUrl} />
         {/* The brand stylesheet @imports Google Fonts. v2 self-hosts Inter
             (@fontsource-variable/inter) and fetches no fonts from the network. */}
         {FEATURE_FLAGS.RECOVERY_V2 ? null : (
