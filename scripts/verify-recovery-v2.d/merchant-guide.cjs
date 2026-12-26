@@ -13,7 +13,7 @@ module.exports = ({ check, render, h, text, assert }) => {
         const [, label, href] = line.match(/^- \[(.+)\]\((https:\/\/.+)\)$/);
         assert(html.includes(`href="${href}"`) && plain.includes(label), line);
       } else {
-        const copy = line.replace(/^(?:#{1,2}|>|\d+\.) /, '');
+        const copy = line.replace(/^(?:#{1,3}|>|\d+\.) /, '').replace(/^\*\*(\w+)\*\* /, '$1 ');
         assert(plain.includes(copy), copy);
       }
     }
@@ -73,6 +73,25 @@ module.exports = ({ check, render, h, text, assert }) => {
       assert.match(instructions, /read_products/);
       assert.match(instructions, /Client ID.*Client Secret/);
       assert.doesNotMatch(instructions, /Develop apps|OAuth|write_orders|write_webhooks/);
+    }
+  });
+
+  check('merchant guide: a Shopify merchant can verify the exact variant and keep checkout', () => {
+    const html = render(h(Page));
+    const href = origin + '/agents#shopify-variants';
+    assert(guide.merchantIndex.includes(`](${href})`));
+    assert(html.includes('id="shopify-variants"') && html.includes('href="#shopify-variants"'));
+    assert.match(html, /<h3[^>]*>Shopify example with sample variant IDs<\/h3>/);
+    for (const v2 of [true, false]) {
+      const copy = guide.guideMarkdown(guide.merchantSections(v2));
+      assert.match(copy, /AI agents and keep Shopify checkout\?\n\nYes\./);
+      assert.match(copy, /successful sync confirms that Pivota imported catalog data/);
+      assert.match(copy, /\*\*Before\*\* .*variant=301.*30 mL.*USD 24/);
+      assert.match(copy, /\*\*Fix\*\* .*variant ID.*sync again/);
+      assert.match(copy, /\*\*After\*\* .*variant=501.*50 mL.*USD 36.*stock/);
+      assert.match(copy, /Does connecting a store enable automated checkout\?\n\nNo\./);
+      // The illustrative paths must never send a shopper to a made-up product.
+      assert.doesNotMatch(copy + html, /(?:href=["']|\]\()([^"')\n]*)\?variant=/);
     }
   });
 

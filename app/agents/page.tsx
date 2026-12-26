@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, FileText } from "lucide-react";
 import { FEATURE_FLAGS } from "@/lib/config";
 import {
-  guideUrl, markdownUrl, merchantSections, related, reviewDate, reviewed, summary, title,
+  exampleTitle, guideUrl, markdownUrl, merchantSections, related, reviewDate, reviewed, summary, title,
 } from "@/lib/merchant-guide";
 import { CopyGuideUrl } from "./CopyGuideUrl";
 
@@ -95,8 +95,15 @@ export default function MerchantGuidePage() {
                 )}
                 {example && (
                   <aside className="rounded-rv-control bg-rv-surface-muted px-5 py-4 text-[15px] leading-6">
-                    <p className="mb-1 font-semibold text-rv-ink">Example</p>
-                    {example}
+                    <h3 className="mb-3 font-semibold text-rv-ink">{exampleTitle}</h3>
+                    <dl className="space-y-3">
+                      {example.map(({ label, detail }) => (
+                        <div key={label} className="sm:grid sm:grid-cols-[4rem_1fr] sm:gap-3">
+                          <dt className="font-semibold text-rv-accent">{label}</dt>
+                          <dd className="[overflow-wrap:anywhere]">{detail}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </aside>
                 )}
                 <Resources links={resources} />
