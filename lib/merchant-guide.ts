@@ -17,6 +17,8 @@ export const summary =
 type Resource = { label: string; href: string };
 const links = {
   guide: { label: "Merchant guide in Markdown", href: markdownUrl },
+  variants: { label: "Fix a Shopify link that opens the wrong size", href: `${guideUrl}#shopify-variants` },
+  shopify: { label: "Shopify’s variant link guide", href: "https://shopify.dev/docs/storefronts/themes/product-merchandising/variants" },
   check: { label: "Check your store URL", href: "https://pivota.cc/ai-readiness" },
   signup: { label: "Create a merchant account", href: `${merchantOrigin}/signup` },
   login: { label: "Sign in", href: `${merchantOrigin}/login` },
@@ -27,6 +29,7 @@ const links = {
   developers: { label: "Build a shopping agent", href: "https://developer.pivota.cc/llms.txt" },
   guides: { label: "Pivota product and integration guides", href: "https://pivota.cc/llms.txt" },
 };
+export const exampleTitle = "Shopify example with sample variant IDs";
 export const related = [links.developers, links.guides];
 
 type Section = {
@@ -35,7 +38,7 @@ type Section = {
   heading: string;
   paragraphs?: string[];
   steps?: string[];
-  example?: string;
+  example?: { label: string; detail: string }[];
   resources: Resource[];
 };
 
@@ -56,7 +59,10 @@ export function merchantSections(recoveryV2: boolean): Section[] {
     {
       id: "catalog",
       topic: "Connect your catalog",
-      heading: "How do I connect my catalog?",
+      heading: "Can I make my products discoverable to AI agents and keep Shopify checkout?",
+      paragraphs: [
+        "Yes. Connect your catalog so agents can match a shopper’s request to a product and send the shopper to its page. The buyer can still pay through your Shopify checkout.",
+      ],
       steps: [
         recoveryV2
           ? "As a store administrator, sign in and choose “Connect your store” when starting a check. Select Shopify, WooCommerce, Wix or BigCommerce."
@@ -67,8 +73,21 @@ export function merchantSections(recoveryV2: boolean): Section[] {
           : "In Sales channels, sync your products and check the store’s status and product count.",
         "Compare the links, prices, currencies and stock of two variants with your storefront. Fix any mismatches before sending shoppers to the offer.",
       ],
-      example: "A 30 mL bottle and a 50 mL bottle may share a title. When a shopper asks for 50 mL, both the price and the product link should match that size.",
       resources: [links.onboarding],
+    },
+    {
+      id: "shopify-variants",
+      topic: "Check a Shopify variant",
+      heading: "How do I fix a Shopify link that opens the wrong size?",
+      paragraphs: [
+        "Match each size to its own Shopify variant ID. A successful sync confirms that Pivota imported catalog data. It cannot guarantee that your theme selects the right size or that an agent will recommend it.",
+      ],
+      example: [
+        { label: "Before", detail: "A shopper asks for 50 mL of serum. The offer says USD 36, but /products/serum?variant=301 opens the 30 mL bottle at USD 24." },
+        { label: "Fix", detail: "Select 50 mL in Shopify. Correct the variant ID in the product link or feed, then sync again. If the correct link still opens the default size, check how the theme handles variant links." },
+        { label: "After", detail: "Open /products/serum?variant=501 in a private window. The 50 mL bottle should be selected at USD 36. Check that the offer and storefront agree on stock in the same market." },
+      ],
+      resources: [links.shopify],
     },
     {
       id: "platforms",
@@ -105,7 +124,8 @@ export function guideMarkdown(sections: Section[]) {
       `## ${heading}`,
       ...(paragraphs ?? []),
       steps?.map((step, index) => `${index + 1}. ${step}`).join("\n"),
-      example && `> ${example}`,
+      example && `### ${exampleTitle}`,
+      ...(example ?? []).map(({ label, detail }) => `**${label}** ${detail}`),
       linkList(resources),
     ]),
     "## Related guides",
@@ -118,7 +138,7 @@ export const merchantIndex = [
   "# Pivota Merchant Portal",
   `> ${summary}`,
   "## Start here",
-  linkList([links.guide, links.check, links.platforms, links.onboarding, links.checkout]),
+  linkList([links.guide, links.variants, links.check, links.platforms, links.onboarding, links.checkout]),
   "## Account access",
   linkList([links.signup, links.login]),
   "## Other ways to work with Pivota",

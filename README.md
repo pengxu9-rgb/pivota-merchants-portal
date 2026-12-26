@@ -22,6 +22,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser.
 
+## Measuring store connections
+
+The [merchant activation report](docs/merchant-activation.md) counts new accounts that connected a store and synced a catalog within seven days. Product-link checks have their own count.
+
 ## Deployment
 
 This app (the merchant portal) serves [https://merchant.pivota.cc](https://merchant.pivota.cc) from the Cloud Run
