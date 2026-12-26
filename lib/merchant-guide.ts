@@ -61,9 +61,9 @@ export function merchantSections(recoveryV2: boolean): Section[] {
         recoveryV2
           ? "As a store administrator, sign in and choose “Connect your store” when starting a check. Select Shopify, WooCommerce, Wix or BigCommerce."
           : "As a store administrator, sign in and open Integrations → Sales channels. Choose “Connect channel” and select your platform.",
-        "Complete authorization in the portal or on the store platform. Keep admin credentials out of chat and email.",
+        "Follow the setup guide for your platform. To connect Shopify from this portal, use your myshopify.com domain and a custom app’s client ID and secret. Enter credentials only in the signed-in portal. Never send them in chat or email.",
         recoveryV2
-          ? "Wait for the first sync. In Settings → Manage store connections, check the connection status, last sync time and product count."
+          ? "In Settings → Manage store connections, choose “Sync products” if needed. Check the connection status, last sync time and product count."
           : "In Sales channels, sync your products and check the store’s status and product count.",
         "Compare the links, prices, currencies and stock of two variants with your storefront. Fix any mismatches before sending shoppers to the offer.",
       ],

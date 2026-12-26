@@ -30,7 +30,7 @@ module.exports = ({ check, render, h, text, assert }) => {
     const { START_PLATFORMS } = require('@/components/recovery-v2/StartView');
     const { recoveryV2EnMessages } = require('@/lib/i18n/recovery-v2');
     for (const { label } of START_PLATFORMS) assert(markdown.includes(label), label);
-    for (const key of ['recovery.start.links.title', 'recovery.start.connect.title', 'recovery.settings.storeManage']) {
+    for (const key of ['recovery.start.links.title', 'recovery.start.connect.title', 'recovery.settings.storeManage', 'recovery.stores.sync']) {
       assert(markdown.includes(recoveryV2EnMessages[key]), key);
     }
     assert.match(markdown, /without syncing your catalog/);
@@ -49,6 +49,31 @@ module.exports = ({ check, render, h, text, assert }) => {
     const { SUPPORTED_PORTAL_LANGUAGES, translatePortalMessage } = require('@/lib/i18n/merchant-portal');
     const labels = SUPPORTED_PORTAL_LANGUAGES.map((lang) => translatePortalMessage(lang, 'auth.shell.agentGuide'));
     assert.equal(new Set(labels).size, SUPPORTED_PORTAL_LANGUAGES.length);
+  });
+
+  check('merchant guide: Shopify instructions match the portal’s custom app form', () => {
+    const { default: ConnectStoreModal } = require('@/components/ConnectStoreModal');
+    const { getIntegrationGuide } = require('@/lib/integration-guides');
+    const { getStoreFormCopy } = require('@/lib/integration-form-copy');
+    const form = render(h(ConnectStoreModal, { isOpen: true, initialPlatform: 'shopify', merchantId: 'example' }));
+    assert.match(form, /mystore\.myshopify\.com/);
+    assert.match(form, /Client ID/);
+    assert.match(form, /Client Secret/);
+    assert.match(form, /type="password"/);
+    for (const v2 of [true, false]) {
+      const copy = guide.guideMarkdown(guide.merchantSections(v2));
+      assert.match(copy, /myshopify\.com.*custom app.*client ID.*secret/i);
+      assert.match(copy, /chat or email/);
+    }
+    for (const lang of ['en', 'zh-CN']) {
+      const setup = getIntegrationGuide(lang, 'shopify');
+      const { customDescription, shopifyCredentialHelp } = getStoreFormCopy(lang);
+      const instructions = [...setup.steps, ...(setup.optionalNotes ?? []), customDescription, shopifyCredentialHelp].join(' ');
+      assert.match(instructions, /Dev Dashboard/);
+      assert.match(instructions, /read_products/);
+      assert.match(instructions, /Client ID.*Client Secret/);
+      assert.doesNotMatch(instructions, /Develop apps|OAuth|write_orders|write_webhooks/);
+    }
   });
 
   check('merchant guide: discovery points to public resources only', () => {
