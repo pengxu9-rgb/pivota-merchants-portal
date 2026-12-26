@@ -24,9 +24,15 @@ SELECT :'start' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
 
 WITH cohort AS (
     SELECT merchant_id, created_at AS signup, created_at + interval '168 hours' AS cutoff
-    FROM merchant_onboarding
+    FROM merchant_onboarding m
     WHERE created_at >= :'start'::date AND created_at < :'end'::date
       AND merchant_id IS NOT NULL AND status <> 'deleted' AND is_test IS FALSE
+      -- Shopify installs and wallet setup can create placeholders before
+      -- a merchant signs up. Multiple logins still represent one merchant.
+      AND EXISTS (
+          SELECT 1 FROM users u
+          WHERE u.merchant_id = m.merchant_id AND u.role = 'merchant'
+      )
 ), connections AS (
     -- Retain a past connection even if the merchant later disconnected.
     -- Custom web collectors and URL checks are not catalog connections.
@@ -64,7 +70,8 @@ WITH cohort AS (
 ), diagnostics AS (
     SELECT DISTINCT merchant_id
     FROM cohort c JOIN merchant_audit_runs a USING (merchant_id)
-    WHERE a.subject_type = 'merchant_url' AND a.status = 'succeeded'
+    -- Match the backend's COMPLETED_RUN_STATUSES, including historical runs.
+    WHERE a.subject_type = 'merchant_url' AND a.status IN ('succeeded', 'completed')
       AND a.requested_at >= c.signup AND a.completed_at >= a.requested_at AND a.completed_at < c.cutoff
 )
 SELECT json_build_object(

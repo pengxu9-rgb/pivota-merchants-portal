@@ -31,7 +31,8 @@ test('merchant activation reports only confirmed outcomes within each signup’s
   const db = ['-X', '-h', dir, '-d', 'postgres', '-U', 'fixture', '-v', 'ON_ERROR_STOP=1'];
   run('psql', db, `
     SET TIME ZONE 'UTC';
-    CREATE TABLE merchant_onboarding (merchant_id text PRIMARY KEY, created_at timestamp, status text, is_test boolean);
+    CREATE TABLE merchant_onboarding (merchant_id text PRIMARY KEY, created_at timestamp, status text, is_test boolean NOT NULL DEFAULT FALSE);
+    CREATE TABLE users (merchant_id text, role text);
     CREATE TABLE merchant_stores (merchant_id text, platform text, connected_at timestamptz);
     CREATE TABLE catalog_sync_jobs (merchant_id text, connector text, status text, completed_at timestamp, stats_json jsonb);
     CREATE TABLE writer_audit_log (writer_name text, batch_id text, applied_at timestamptz, applied_rows int, dry_run_report_hash text);
@@ -43,10 +44,17 @@ test('merchant activation reports only confirmed outcomes within each signup’s
       ('merch_4', '2025-01-01', 'approved', false),
       ('merch_5', '2025-01-01', 'pending_verification', false),
       ('merch_6', '2025-01-07 23:00', 'approved', false),
+      ('unclaimed', '2025-01-01', 'pending_verification', DEFAULT),
+      ('staff_only', '2025-01-01', 'pending_verification', DEFAULT),
       ('test', '2025-01-01', 'approved', true),
       ('deleted', '2025-01-01', 'deleted', false),
       ('next', '2025-01-08', 'approved', false);
+    INSERT INTO users
+      SELECT merchant_id, 'merchant' FROM merchant_onboarding
+      WHERE merchant_id NOT IN ('unclaimed', 'staff_only');
+    INSERT INTO users VALUES ('merch_1', 'merchant'), ('staff_only', 'employee');
     INSERT INTO merchant_stores VALUES
+      ('unclaimed', 'shopify', '2025-01-01'),
       ('merch_1', 'shopify', '2025-01-02'), ('merch_1', 'wix', '2025-01-03'),
       ('merch_2', 'wix', '2025-01-02'), ('merch_3', 'shopify', '2025-01-02'),
       ('merch_4', 'shopify', '2025-01-02'), ('merch_5', 'custom', '2025-01-02'),
@@ -68,7 +76,7 @@ test('merchant activation reports only confirmed outcomes within each signup’s
       ('universal_product_sync', 'universal_product_sync:merch_4:shopify', '2025-01-03', 0, NULL),
       ('universal_product_sync', 'universal_product_sync:merch_4:shopify', '2025-01-03', 1, 'dry-run');
     INSERT INTO merchant_audit_runs VALUES
-      ('merch_1', 'merchant_url', 'succeeded', '2025-01-02', '2025-01-02'),
+      ('merch_1', 'merchant_url', 'completed', '2025-01-02', '2025-01-02'),
       ('merch_5', 'merchant_url', 'succeeded', '2025-01-01', '2025-01-02'),
       ('merch_5', 'merchant_url', 'succeeded', '2025-01-02', '2025-01-03'),
       ('merch_4', 'merchant_url', 'failed', '2025-01-01', '2025-01-02'),
@@ -83,6 +91,11 @@ test('merchant activation reports only confirmed outcomes within each signup’s
   });
   assert.deepEqual(report('2024-12-01', '2024-12-02'), {
     start: '2024-12-01', end: '2024-12-02', newAccounts: 0, connected: 0, synced: 0, diagnostics: 0,
+  });
+  // A later Shopify claim keeps the original connection and onboarding date.
+  run('psql', db, "INSERT INTO users VALUES ('unclaimed', 'merchant');");
+  assert.deepEqual(report('2025-01-01', '2025-01-08'), {
+    start: '2025-01-01', end: '2025-01-08', newAccounts: 7, connected: 6, synced: 4, diagnostics: 2,
   });
   for (const end of ['2025-01-01', '2024-12-31', '2099-12-31', '2025-01-08 00:00']) {
     assert.throws(() => report('2025-01-01', end), /Expected ISO dates/);

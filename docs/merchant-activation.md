@@ -18,12 +18,14 @@ The query returns one JSON object. For example, this is the synthetic test cohor
 
 | Field | Evidence within the first 168 hours from each registration |
 | --- | --- |
-| `newAccounts` | Unique merchant accounts created in the window in `merchant_onboarding`, across all signup sources. Includes pending and store-less registrations. Excludes deleted accounts and those flagged `is_test`. |
+| `newAccounts` | One per `merchant_onboarding` record created in the window with a matching `users.merchant_id` and role `merchant`. Includes pending registrations and accounts without stores. Excludes deleted accounts and those flagged `is_test`. |
 | `connected` | At least one supported catalog platform has a `merchant_stores.connected_at` timestamp in the interval. A custom web collector alone does not count. |
 | `synced` | The same merchant and platform have a confirmed catalog import at or after connection and before the cutoff. Repeated imports and multiple stores count once. |
-| `diagnostics` | A `merchant_audit_runs` record of type `merchant_url` started and succeeded in the interval. A merchant can also appear in either of the other counts. |
+| `diagnostics` | A `merchant_audit_runs` record of type `merchant_url` started and finished in the interval with status `succeeded` or the historical `completed`. A merchant can also appear in either of the other counts. |
 
-Divide each outcome by `newAccounts`. For the fixture, four of six merchants activated. If the cohort is empty, leave rates undefined. The counts describe all signups. They do not attribute an individual signup or a purchase to the guide, a search result or an AI answer.
+Divide each outcome by `newAccounts`. For the fixture, four of six merchants activated. If the cohort is empty, leave rates undefined. The counts cover signup sources together. They do not attribute an individual signup or a purchase to the guide, a search result or an AI answer.
+
+The account check excludes unclaimed Shopify installs, wallet placeholders and failed registrations without a merchant login. It uses current account links, so later claims or role changes can affect a rerun. The clock starts at `merchant_onboarding.created_at`, which can precede a Shopify claim. A linked account alone cannot establish who initiated the signup.
 
 ## Why use two sources for sync?
 
