@@ -9,8 +9,8 @@ module.exports = ({ check, render, h, text, assert }) => {
     const html = render(h(Page));
     const plain = text(html);
     for (const line of markdown.split('\n').filter(Boolean)) {
-      if (line.startsWith('- [')) {
-        const [, label, href] = line.match(/^- \[(.+)\]\((https:\/\/.+)\)$/);
+      if (line.startsWith('- ')) {
+        const [, label, href] = line.match(/^- \[(.+)\]\((https:\/\/.+)\)$/) ?? line.match(/^- (.+) <(https:\/\/.+)>$/);
         assert(html.includes(`href="${href}"`) && plain.includes(label), line);
       } else {
         const copy = line.replace(/^(?:#{1,3}|>|\d+\.) /, '').replace(/^\*\*(\w+)\*\* /, '$1 ');
@@ -24,6 +24,54 @@ module.exports = ({ check, render, h, text, assert }) => {
     const md = require('@/app/agents.md/route').GET();
     assert.equal(md.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
     assert.equal(md.headers.get('Link'), `<${origin}/agents>; rel="canonical"`);
+  });
+
+  const publicCopy = () => [
+    guide.merchantIndex, markdown, guide.guideMarkdown(guide.merchantSections(false)), text(render(h(Page))),
+  ];
+
+  check('merchant guide: first walkthrough starts with an eligible product URL and follows a single buyer-approved order', () => {
+    const html = render(h(Page));
+    assert.match(html, /<main[^>]*>.*href="https:\/\/pivota\.cc\/developers\/first-call#product-link".*href="\/agents\.md"/s);
+    assert.match(html, /<section[^>]+id="product-link"/);
+    assert.match(html, /href="#product-link"/);
+    for (const copy of publicCopy()) {
+      const sequence = ['Start with a product URL from your store', 'prepare_purchase', 'After consent',
+        'start_purchase', 'Whenever next_action.action_url appears', 'latest link unchanged with the buyer alone',
+        'get_order', 'even if no link has appeared yet', 'Only completed confirms placement', 'SHOPLINE'];
+      const positions = sequence.map(token => copy.indexOf(token));
+      assert(positions.every((position, i) => position >= 0 && (i === 0 || positions[i - 1] < position)), positions);
+      assert.match(copy, /directly to AgenPaz even if the item is outside Pivota’s catalog/);
+      assert.match(copy, /Marketplace listings, short links and checkout URLs aren’t eligible/);
+      assert.match(copy, /same buyer identity and session.*poll_after_seconds/);
+      assert.match(copy, /sandbox key.*verified US test item in USD.*production access.*verified buyer.*supported merchant and market/);
+      assert.match(copy, /Stripe.*Keep your existing checkout.*MerchPaz.*across stores.*AgenPaz/);
+    }
+  });
+
+  check('merchant guide: distinguish catalog setup and listing coverage from checkout eligibility', () => {
+    for (const copy of publicCopy()) {
+      assert.match(copy, /Shopify, WooCommerce, Wix or BigCommerce directly in the merchant portal/);
+      assert.match(copy, /Ask Pivota about catalog setup for SHOPLINE, Shoplazza or Cafe24/);
+      assert.match(copy, /DHgate or Shopee.*confirm coverage for each listing.*eligibility separately/);
+      assert.doesNotMatch(copy, /APAC|Asia Pacific|worldwide checkout/i);
+    }
+  });
+
+  check('merchant guide: REST and webhook references are public and separate from AgenPaz polling', () => {
+    for (const copy of publicCopy()) {
+      assert.match(copy, /AgenPaz purchases, poll get_order over MCP in both sandbox and production.*no webhooks/);
+      assert.match(copy, /REST order lookups and signed webhook events only for the separate checkout flows/);
+    }
+    for (const document of [guide.merchantIndex, markdown, guide.guideMarkdown(guide.merchantSections(false)), render(h(Page))]) {
+      for (const path of ['reference/rest', 'reference/webhooks', 'reference/webhooks.json', 'developers/openapi.json']) {
+        const url = 'https://developer.pivota.cc/' + path;
+        assert(document.includes(`(${url})`) || document.includes(`<${url}>`) || document.includes(`href="${url}"`), url);
+      }
+      for (const path of ['first-call#product-link', 'first-call#checkout', 'merchpaz#cps']) {
+        assert(document.includes('https://pivota.cc/developers/' + path), path);
+      }
+    }
   });
 
   check('merchant guide: platform and setup copy follow the available portal', () => {
@@ -109,7 +157,9 @@ module.exports = ({ check, render, h, text, assert }) => {
       assert.match(copy, /referring store can earn a separate commission/);
       assert.match(copy, /MerchPaz attributes qualifying sales.*separately from order confirmation/);
       assert.match(copy, /Returns and cancellations can reverse credit.*Sandbox orders earn nothing/);
-      assert.match(copy, /approved link unchanged.*does not carry over third-party affiliate tracking/);
+      assert.match(copy, /direct product URL.*without a referral link.*does not carry over third-party affiliate tracking/);
+      assert.match(copy, /approved link unchanged.*affiliate_url.*click alone earns nothing/);
+      assert.match(copy, /agreement for your share of net commission, attribution window, payout timing and any minimum/);
       assert.match(copy, /overlapping claims.*count each qualifying sale once/);
       assert.match(copy, /disclose any commission alongside the offer/i);
     }

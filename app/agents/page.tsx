@@ -3,13 +3,13 @@ import Link from "next/link";
 import { ArrowUpRight, FileText } from "lucide-react";
 import { FEATURE_FLAGS } from "@/lib/config";
 import {
-  guideUrl, markdownUrl, merchantSections, related, reviewDate, reviewed, summary, title,
+  guideUrl, markdownUrl, merchantSections, productLink, related, reviewDate, reviewed, summary, title,
 } from "@/lib/merchant-guide";
 import { CopyGuideUrl } from "./CopyGuideUrl";
 
 export const metadata: Metadata = {
   title: `${title} | Pivota Merchant Portal`,
-  description: summary,
+  description: "Start with a product URL, check a variant, connect your catalog and learn how buyer-approved orders and partner commissions work with Pivota.",
   alternates: { canonical: guideUrl, types: { "text/markdown": markdownUrl } },
 };
 
@@ -56,6 +56,12 @@ export default function MerchantGuidePage() {
           </h1>
           <p className="mt-5 max-w-3xl text-[17px] leading-7 text-[color:var(--ink-soft)]">{summary}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
+            <a
+              href={productLink.href}
+              className="inline-flex items-center gap-2 rounded-rv-control bg-rv-accent px-3 py-2 text-sm font-medium text-white hover:bg-rv-accent-hover"
+            >
+              {productLink.label} <ArrowUpRight size={15} aria-hidden />
+            </a>
             <a
               href="/agents.md"
               className="inline-flex items-center gap-2 rounded-rv-control bg-rv-accent-selected px-3 py-2 text-sm font-medium text-rv-accent hover:text-rv-accent-hover"
