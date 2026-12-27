@@ -12,16 +12,38 @@ export const reviewDate = new Intl.DateTimeFormat("en-GB", {
 
 export const title = "Connect your store to AI shopping agents";
 export const summary =
-  "Pivota’s MerchPaz helps shopping agents match a buyer’s request to the right product, variant and offer in your store. Keep your existing checkout or explore buyer-approved orders through AgenPaz for eligible purchases.";
+  "Start with a product URL from your store. AgenPaz checks the variant and price, handles eligible purchases with buyer approval and tracks merchant confirmation. MerchPaz helps agents compare sellers for the same item.";
+const productExample =
+  "A shopper wants your 50 mL serum. An agent can bring your store’s product URL directly to AgenPaz even if the item is outside Pivota’s catalog. Marketplace listings, short links and checkout URLs aren’t eligible product pages.";
+const productSteps = [
+  "Call prepare_purchase to verify the 50 mL variant, price and eligibility for the buyer’s market. This check reserves nothing. If the item is ineligible, offer the store page before starting a purchase.",
+  "Confirm the seller, variant, quantity, price and delivery address with the buyer. After consent, call start_purchase once, save the order_id and share the latest private approval link unchanged with the buyer alone.",
+  "Poll get_order with that order_id and the same buyer identity and session. Follow poll_after_seconds and any reconciliation instructions. Only completed confirms placement. Never open a second checkout for a pending order.",
+];
+const testAndLaunch =
+  "For a simulation, get a sandbox key, register a test buyer issuer and use a verified US test item in USD. A live purchase requires production access, a verified buyer and a supported merchant and market.";
+const orderStatus =
+  "For AgenPaz purchases, poll get_order over MCP in both sandbox and production. These purchases send no webhooks. Use REST order lookups and signed webhook events only for the separate checkout flows that support them.";
+const existingCheckout =
+  "Already using Stripe? Keep your existing checkout. If the 50 mL bottle sells out, try MerchPaz to compare price and delivery across stores for the exact variant. AgenPaz can handle an eligible purchase from the seller the buyer chooses.";
+const catalogAccess =
+  "Stores selling across markets can connect Shopify, WooCommerce, Wix or BigCommerce directly in the merchant portal. Ask Pivota about catalog setup for SHOPLINE, Shoplazza or Cafe24. For DHgate or Shopee, confirm coverage for each listing. Check purchase eligibility separately for the seller and destination market.";
 const referralSummary =
-  "Partners who bring their own product URLs to AgenPaz can qualify for commission without MerchPaz discovery. In the proposed stockout pilot, your store could refer a buyer to another seller. During early access, a separate written agreement and an active merchant program must cover the seller, market and route. Credit requires verified attribution. Connecting your catalog alone does not enroll you.";
-const referralLinks =
-  "For Pivota referrals to store checkout, pass the approved link unchanged. Standard AgenPaz checkout does not carry over third-party affiliate tracking. Choose the route before starting an order.";
+  "Partners who bring their own product URLs to AgenPaz can qualify for commission without MerchPaz discovery. In the proposed stockout pilot, your store could refer a buyer to another seller. During early access, a written agreement and an active merchant program must cover the seller, market and route. Credit requires verified attribution. Connecting your catalog alone does not enroll you.";
+const referralRoutes = [
+  { label: "AgenPaz", detail: "Bring the seller’s direct product URL through your own integration. A qualifying sale can earn commission without a referral link. Standard AgenPaz checkout does not carry over third-party affiliate tracking." },
+  { label: "Referral", detail: "For checkout at the selling store, send the buyer the approved link unchanged, including all tracking parameters in affiliate_url. A click alone earns nothing." },
+];
 const saleAndCommission =
-  "The selling store records the sale and handles fulfillment, customer service, returns and refunds. The referring store can earn a separate commission. MerchPaz attributes qualifying sales. Pivota verifies the referral separately from order confirmation. Resolve overlapping claims with Pivota and count each qualifying sale once. Returns and cancellations can reverse credit. Sandbox orders earn nothing.";
+  "The selling store records the sale and handles fulfillment, customer service, returns and refunds. The referring store can earn a separate commission. MerchPaz attributes qualifying sales. Pivota verifies the referral separately from order confirmation.";
+const terms =
+  "Check your agreement for your share of net commission, attribution window, payout timing and any minimum. Resolve overlapping claims with Pivota and count each qualifying sale once. Returns and cancellations can reverse credit. Sandbox orders earn nothing.";
 
 type Resource = { label: string; href: string };
+export const productLink = { label: "See the product URL example", href: "https://pivota.cc/developers/first-call#product-link" };
 const links = {
+  sandbox: { label: "Simulate checkout in the sandbox", href: "https://pivota.cc/developers/first-call#checkout" },
+  commission: { label: "Commission rules for both routes", href: "https://pivota.cc/developers/merchpaz#cps" },
   guide: { label: "Merchant guide in Markdown", href: markdownUrl },
   variants: { label: "Fix a Shopify link that opens the wrong size", href: `${guideUrl}#shopify-variants` },
   shopify: { label: "Shopify’s variant link guide", href: "https://shopify.dev/docs/storefronts/themes/product-merchandising/variants" },
@@ -36,7 +58,15 @@ const links = {
   developers: { label: "Build a shopping agent", href: "https://developer.pivota.cc/llms.txt" },
   guides: { label: "Pivota product and integration guides", href: "https://pivota.cc/llms.txt" },
 };
+const apiReferences = [
+  { label: "REST reference", href: "https://developer.pivota.cc/reference/rest" },
+  { label: "Webhook reference", href: "https://developer.pivota.cc/reference/webhooks" },
+  { label: "OpenAPI JSON", href: "https://developer.pivota.cc/developers/openapi.json" },
+  { label: "Webhook events JSON", href: "https://developer.pivota.cc/reference/webhooks.json" },
+];
 export const related = [links.developers, links.guides];
+
+type ExampleRow = { label: string; detail: string };
 
 type Section = {
   id: string;
@@ -45,13 +75,22 @@ type Section = {
   overview?: string;
   paragraphs?: string[];
   steps?: string[];
-  example?: { title: string; rows: { label: string; detail: string }[] };
+  example?: { title: string; rows: ExampleRow[] };
   notes?: string[];
   resources: Resource[];
 };
 
 export function merchantSections(recoveryV2: boolean): Section[] {
   return [
+    {
+      id: "product-link",
+      topic: "Start with a product URL",
+      heading: "Can an agent buy from my product URL?",
+      paragraphs: [productExample],
+      steps: productSteps,
+      notes: [testAndLaunch, existingCheckout],
+      resources: [productLink, links.sandbox],
+    },
     {
       id: "store-check",
       topic: "Check your store",
@@ -102,11 +141,11 @@ export function merchantSections(recoveryV2: boolean): Section[] {
     },
     {
       id: "platforms",
-      topic: "Other platforms",
-      heading: "What if I use a different platform?",
+      topic: "Platform coverage",
+      heading: "Which store platforms can I connect?",
       paragraphs: [
-        "Pivota also supports catalog connections for SHOPLINE, Shoplazza and Cafe24. If your platform is missing from the portal, ask about setup or a product feed. For DHgate and Shopee, confirm coverage with Pivota first.",
-        "Include your public store URL, platform, market and one sample product link.",
+        catalogAccess,
+        "For help with setup or a product feed, share your public store URL, platform, buyer’s market and one sample product link.",
       ],
       resources: [links.platforms, links.contact],
     },
@@ -117,17 +156,25 @@ export function merchantSections(recoveryV2: boolean): Section[] {
       paragraphs: [
         "No. Start by linking shoppers to your product pages. To explore AgenPaz, confirm eligibility with Pivota, complete business verification and payment setup, and arrange a test order. Match the variant, quantity and total, then confirm that payment and order updates reach your store.",
         "Only the buyer can approve an AgenPaz purchase. For orders placed with your store, you record the sale and manage inventory, shipping, customer service, returns and refunds.",
-        "Already using Stripe? Keep your existing checkout. MerchPaz helps agents compare offers and AgenPaz can handle eligible purchases and track merchant confirmation. Payment support depends on the buyer, seller, market and payment provider. Check which methods the buyer can authorize before offering checkout.",
+        "Payment support depends on the buyer, seller, market and payment provider. Check which methods the buyer can authorize before offering checkout.",
       ],
       resources: [links.checkout],
     },
     {
+      id: "commission",
+      topic: "Commission rules",
+      heading: "Can my store earn commission with a product URL or a referral link?",
+      overview: referralSummary,
+      example: { title: "Choose one route before checkout", rows: referralRoutes },
+      notes: [saleAndCommission, terms],
+      resources: [links.commission],
+    },
+    {
       id: "stockout-pilot",
       topic: "Proposed stockout pilot",
-      heading: "Can my store earn when another seller fills the order?",
-      overview: referralSummary,
+      heading: "What if the item is out of stock?",
       paragraphs: [
-        "Suppose your 50 mL serum sells out. In this proposed pilot, you could bring an approved seller’s direct product URL to AgenPaz. AgenPaz can check the item even if it’s outside Pivota’s catalog. MerchPaz can help you compare sellers for that exact variant.",
+        "In the proposed stockout pilot, you could offer the same 50 mL serum from an approved seller when you sell out. Bring that seller’s direct product URL to AgenPaz or compare offers with MerchPaz first.",
       ],
       steps: [
         "Check your own stock first. Verify the other store’s variant, availability, delivered price and delivery date for the buyer’s market. Recommend the best fit even if it pays no commission.",
@@ -142,11 +189,16 @@ export function merchantSections(recoveryV2: boolean): Section[] {
         ],
       },
       notes: [
-        saleAndCommission,
-        referralLinks,
         "To discuss the pilot, share both stores’ public URLs, one example product link and the target market. Keep credentials and customer details private.",
       ],
       resources: [links.pilot],
+    },
+    {
+      id: "order-status",
+      topic: "REST and webhooks",
+      heading: "Will my integration receive an order webhook?",
+      paragraphs: [orderStatus, "Read these references without signing in. API access and event delivery depend on your integration."],
+      resources: apiReferences,
     },
   ];
 }
@@ -155,20 +207,30 @@ function linkList(items: Resource[]) {
   return items.map(({ label, href }) => `- [${label}](${href})`).join("\n");
 }
 
+function numberedSteps(steps: string[]) {
+  return steps.map((step, index) => `${index + 1}. ${step}`).join("\n");
+}
+
+function exampleRows(rows: ExampleRow[]) {
+  return rows.map(({ label, detail }) => `**${label}** ${detail}`);
+}
+
 export function guideMarkdown(sections: Section[]) {
   return [
     `# ${title} with Pivota`,
     `> ${summary}`,
-    // Surface eligibility early for agent readers while the page leads with store setup.
+    // Surface eligibility early while the first example covers the product URL.
     ...sections.map(({ overview }) => overview),
-    ...sections.flatMap(({ heading, paragraphs, steps, example, notes, resources }) => [
+    ...sections.flatMap(({ id, heading, paragraphs, steps, example, notes, resources }) => [
       `## ${heading}`,
       ...(paragraphs ?? []),
-      steps?.map((step, index) => `${index + 1}. ${step}`).join("\n"),
+      steps && numberedSteps(steps),
       example && `### ${example.title}`,
-      ...(example?.rows ?? []).map(({ label, detail }) => `**${label}** ${detail}`),
+      ...exampleRows(example?.rows ?? []),
       ...(notes ?? []),
-      linkList(resources),
+      id === "order-status"
+        ? resources.map(({ label, href }) => `- ${label} <${href}>`).join("\n")
+        : linkList(resources),
     ]),
     "## Related guides",
     linkList(related),
@@ -180,12 +242,24 @@ export const merchantIndex = [
   "# Pivota Merchant Portal",
   `> ${summary}`,
   referralSummary,
-  "## Start here",
+  "## Start with a product URL",
+  productExample,
+  numberedSteps(productSteps),
+  testAndLaunch,
+  existingCheckout,
+  linkList([productLink, links.sandbox]),
+  "## Connect your store",
+  catalogAccess,
   linkList([links.guide, links.variants, links.check, links.platforms, links.onboarding, links.checkout]),
-  "## Selling and referring",
+  "## Commission rules",
+  "If an item sells out, let the buyer choose between a restock alert and an offer from another seller. Name the seller and disclose any commission alongside the offer. Choose one route before checkout.",
+  ...exampleRows(referralRoutes),
   saleAndCommission,
-  "Disclose any commission alongside the offer. " + referralLinks,
-  linkList([links.pilot]),
+  terms,
+  linkList([links.commission, links.pilot]),
+  "## Public REST and webhook references",
+  orderStatus,
+  linkList(apiReferences),
   "## Account access",
   linkList([links.signup, links.login]),
   "## Other ways to work with Pivota",
