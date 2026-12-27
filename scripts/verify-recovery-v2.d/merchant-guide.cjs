@@ -37,7 +37,8 @@ module.exports = ({ check, render, h, text, assert }) => {
     assert.match(html, /href="#product-link"/);
     for (const copy of publicCopy()) {
       const sequence = ['Start with a product URL from your store', 'prepare_purchase', 'After consent',
-        'start_purchase', 'approval link unchanged', 'get_order', 'Only completed confirms placement', 'SHOPLINE'];
+        'start_purchase', 'Whenever next_action.action_url appears', 'latest link unchanged with the buyer alone',
+        'get_order', 'even if no link has appeared yet', 'Only completed confirms placement', 'SHOPLINE'];
       const positions = sequence.map(token => copy.indexOf(token));
       assert(positions.every((position, i) => position >= 0 && (i === 0 || positions[i - 1] < position)), positions);
       assert.match(copy, /directly to AgenPaz even if the item is outside Pivota’s catalog/);

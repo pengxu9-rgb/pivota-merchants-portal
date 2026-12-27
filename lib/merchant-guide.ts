@@ -17,8 +17,8 @@ const productExample =
   "A shopper wants your 50 mL serum. An agent can bring your store’s product URL directly to AgenPaz even if the item is outside Pivota’s catalog. Marketplace listings, short links and checkout URLs aren’t eligible product pages.";
 const productSteps = [
   "Call prepare_purchase to verify the 50 mL variant, price and eligibility for the buyer’s market. This check reserves nothing. If the item is ineligible, offer the store page before starting a purchase.",
-  "Confirm the seller, variant, quantity, price and delivery address with the buyer. After consent, call start_purchase once, save the order_id and share the latest private approval link unchanged with the buyer alone.",
-  "Poll get_order with that order_id and the same buyer identity and session. Follow poll_after_seconds and any reconciliation instructions. Only completed confirms placement. Never open a second checkout for a pending order.",
+  "Confirm the seller, variant, quantity, price and delivery address with the buyer. After consent, call start_purchase once and save the order_id. Whenever next_action.action_url appears, share the latest link unchanged with the buyer alone. They may need to add a card before approval.",
+  "Poll get_order with that order_id and the same buyer identity and session even if no link has appeared yet. Follow poll_after_seconds and any reconciliation instructions. Only completed confirms placement. Never open a second checkout for a pending order.",
 ];
 const testAndLaunch =
   "For a simulation, get a sandbox key, register a test buyer issuer and use a verified US test item in USD. A live purchase requires production access, a verified buyer and a supported merchant and market.";
