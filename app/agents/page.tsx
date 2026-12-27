@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, FileText } from "lucide-react";
 import { FEATURE_FLAGS } from "@/lib/config";
 import {
-  exampleTitle, guideUrl, markdownUrl, merchantSections, related, reviewDate, reviewed, summary, title,
+  guideUrl, markdownUrl, merchantSections, related, reviewDate, reviewed, summary, title,
 } from "@/lib/merchant-guide";
 import { CopyGuideUrl } from "./CopyGuideUrl";
 
@@ -84,9 +84,10 @@ export default function MerchantGuidePage() {
             </ol>
           </nav>
           <div className="max-w-3xl divide-y divide-rv-line text-base leading-7 text-[color:var(--ink-soft)]">
-            {sections.map(({ id, heading, paragraphs, steps, example, resources }) => (
+            {sections.map(({ id, heading, overview, paragraphs, steps, example, notes, resources }) => (
               <section key={id} id={id} className="scroll-mt-8 space-y-4 py-9 first:pt-0">
                 <h2 className="text-2xl font-semibold tracking-tight text-rv-ink">{heading}</h2>
+                {overview && <p>{overview}</p>}
                 {paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                 {steps && (
                   <ol className="list-decimal space-y-3 pl-5 marker:font-semibold marker:text-rv-accent">
@@ -95,9 +96,9 @@ export default function MerchantGuidePage() {
                 )}
                 {example && (
                   <aside className="rounded-rv-control bg-rv-surface-muted px-5 py-4 text-[15px] leading-6">
-                    <h3 className="mb-3 font-semibold text-rv-ink">{exampleTitle}</h3>
+                    <h3 className="mb-3 font-semibold text-rv-ink">{example.title}</h3>
                     <dl className="space-y-3">
-                      {example.map(({ label, detail }) => (
+                      {example.rows.map(({ label, detail }) => (
                         <div key={label} className="sm:grid sm:grid-cols-[4rem_1fr] sm:gap-3">
                           <dt className="font-semibold text-rv-accent">{label}</dt>
                           <dd className="[overflow-wrap:anywhere]">{detail}</dd>
@@ -106,6 +107,7 @@ export default function MerchantGuidePage() {
                     </dl>
                   </aside>
                 )}
+                {notes?.map((note) => <p key={note}>{note}</p>)}
                 <Resources links={resources} />
               </section>
             ))}

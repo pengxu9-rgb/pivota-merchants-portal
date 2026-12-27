@@ -95,6 +95,41 @@ module.exports = ({ check, render, h, text, assert }) => {
     }
   });
 
+  check('merchant guide: own-URL commission eligibility is conditional across public formats', () => {
+    const legacy = guide.guideMarkdown(guide.merchantSections(false));
+    for (const copy of [guide.merchantIndex, markdown, legacy]) {
+      const intro = copy.split('\n## ')[0];
+      assert.match(intro, /own product URLs to AgenPaz can qualify for commission without MerchPaz discovery/);
+      assert.match(intro, /proposed stockout pilot/);
+      assert.match(intro, /early access.*written agreement.*active merchant program.*seller, market and route/);
+      assert.match(intro, /verified attribution.*catalog alone does not enroll/);
+    }
+    for (const copy of [guide.merchantIndex, markdown, legacy, text(render(h(Page)))]) {
+      assert.match(copy, /selling store records the sale.*fulfillment.*returns and refunds/);
+      assert.match(copy, /referring store can earn a separate commission/);
+      assert.match(copy, /MerchPaz attributes qualifying sales.*separately from order confirmation/);
+      assert.match(copy, /Returns and cancellations can reverse credit.*Sandbox orders earn nothing/);
+      assert.match(copy, /approved link unchanged.*does not carry over third-party affiliate tracking/);
+      assert.match(copy, /disclose any commission alongside the offer/i);
+    }
+  });
+
+  check('merchant guide: stockout pilot follows store setup and illustrates buyer choice', () => {
+    const html = render(h(Page));
+    assert.match(html, /href="#stockout-pilot"/);
+    assert(html.indexOf('id="shopify-variants"') < html.indexOf('id="stockout-pilot"'));
+    const pilot = html.match(/<section[^>]+id="stockout-pilot"[^>]*>(.*?)<\/section>/s)[1];
+    const copy = text(pilot);
+    assert.match(copy, /proposed stockout pilot.*50 mL serum.*approved seller/);
+    assert.match(copy, /best fit even if it pays no commission/);
+    assert.match(copy, /restock alert and the partner offer.*Only the buyer can approve/);
+    assert.match(copy, /Never open a second checkout for a pending order/);
+    assert.match(copy, /We may earn a commission.*See the partner offer.*Notify me when it’s back/);
+    assert.match(copy, /Keep credentials and customer details private/);
+    assert.deepEqual([...pilot.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['https://pivota.cc/#contact']);
+    assert.doesNotMatch(pilot, /<(button|form)\b/);
+  });
+
   check('merchant guide: discovery points to public resources only', () => {
     const index = require('@/app/llms.txt/route').GET();
     assert.equal(index.headers.get('Content-Type'), 'text/plain; charset=utf-8');
