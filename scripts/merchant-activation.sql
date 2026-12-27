@@ -36,7 +36,8 @@ WITH cohort AS (
 ), connections AS (
     -- Retain a past connection even if the merchant later disconnected.
     -- Custom web collectors and URL checks are not catalog connections.
-    SELECT c.merchant_id, lower(s.platform) AS platform, s.connected_at, c.cutoff
+    SELECT c.merchant_id, lower(s.platform) AS platform, s.connected_at,
+           c.signup + interval '24 hours' AS first_day_cutoff, c.cutoff
     FROM cohort c JOIN merchant_stores s USING (merchant_id)
     WHERE s.connected_at >= c.signup AND s.connected_at < c.cutoff
       AND lower(s.platform) IN ('shopify', 'woocommerce', 'wix', 'bigcommerce',
@@ -64,9 +65,10 @@ WITH cohort AS (
         OR (writer_name = 'shopify_products_sync'
             AND batch_id ~ '^shopify_products_sync:[^:]+:[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?$'))
 ), synced AS (
-    SELECT DISTINCT merchant_id
+    SELECT merchant_id, bool_or(i.synced_at < s.first_day_cutoff) AS first_day
     FROM connections s JOIN ingests i USING (merchant_id, platform)
     WHERE i.synced_at >= s.connected_at AND i.synced_at < s.cutoff
+    GROUP BY merchant_id
 ), diagnostics AS (
     SELECT DISTINCT merchant_id
     FROM cohort c JOIN merchant_audit_runs a USING (merchant_id)
@@ -79,6 +81,11 @@ SELECT json_build_object(
     'newAccounts', (SELECT count(*) FROM cohort),
     'connected', (SELECT count(DISTINCT merchant_id) FROM connections),
     'synced', (SELECT count(*) FROM synced),
+    -- Only the checkpoint export opts in. Keep the weekly JSON unchanged.
+\if :{?include_first_day}
+    'connected24h', (SELECT count(DISTINCT merchant_id) FROM connections WHERE connected_at < first_day_cutoff),
+    'synced24h', (SELECT count(*) FROM synced WHERE first_day),
+\endif
     'diagnostics', (SELECT count(*) FROM diagnostics)
 );
 COMMIT;

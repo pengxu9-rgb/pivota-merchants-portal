@@ -3,7 +3,9 @@
 Run the [aggregate query](../scripts/merchant-activation.sql) against an approved read-only PostgreSQL replica with the backend schema. Use your existing PostgreSQL connection configuration. The portal does not need database access. The command below selects merchants who registered in one complete UTC week.
 
 ```sh
-psql -X -v start=2026-11-02 -v end=2026-11-09 -f scripts/merchant-activation.sql > merchant.json
+umask 077
+INPUT=$(mktemp -d) || exit 1
+psql -X -v start=2026-11-02 -v end=2026-11-09 -f scripts/merchant-activation.sql > "$INPUT/merchant.json"
 ```
 
 The interval includes `start` and excludes `end`. Wait until at least seven days after the end so every account has had a full 168 hours. An invalid or incomplete window, missing table or timeout fails the command. Use the output only on success. Rerun weekly with new dates and keep the date range with the counts.
@@ -13,6 +15,29 @@ The query returns one JSON object. For example, this is the synthetic test cohor
 ```json
 {"start":"2025-01-01","end":"2025-01-08","newAccounts":6,"connected":5,"synced":4,"diagnostics":2}
 ```
+
+## Compare signup weeks
+
+Run the [checkpoint export](../scripts/merchant-activation.mjs) from this repository with Node 22 or later, `psql` and a read-only libpq service profile. Use a private input directory outside the checkout and Docker context. Substitute your service name and the UTC baseline date used for the [partner report](https://github.com/pengxu9-rgb/pivota-marketing/blob/main/docs/partner-report.md).
+
+```sh
+umask 077
+export PGSERVICE=merchant_reporting
+INPUT=$(mktemp -d) || exit 1
+node scripts/merchant-activation.mjs --checkpoints 2026-11-02 > "$INPUT/merchant-checkpoints.json"
+```
+
+The JSON contains the requested `baseline` and an ordered `cohorts` array. Each row uses the weekly fields above plus `connected24h` and `synced24h`. These count unique merchants with the same qualifying connection or sync before 24 hours have elapsed since registration. A sync at exactly 24 hours counts only toward the seven-day total. Divide each count by `newAccounts` to compare rates. If the seven-day sync rate rises while the first-day rate stays flat, check for delays between registration, connection and ingest.
+
+| Signup week starts | Earliest export at 00:00 UTC |
+| --- | --- |
+| 2 November 2026 | 16 November 2026 |
+| 16 November 2026 | 30 November 2026 |
+| 30 November 2026 | 14 December 2026 |
+
+Rerun with the **same baseline** in a fresh directory. The command includes every mature week at offsets 0, 14 and 28 days. It omits future or incomplete weeks, keeps verified empty cohorts as zero counts, and fails without emitting JSON if no week is ready or a query fails. Allow for replica lag and use only successful exports.
+
+Keep the original snapshot as each week matures. For a comparison using frozen weekly rows, copy the relevant row from each successful snapshot to `YYYY-MM-DD/merchant.json` under a separate partner report input directory. Use the row’s `start` for the folder date. Supply either those rows or the combined `merchant-checkpoints.json` to avoid mixing revisions. Neither format contains account identifiers.
 
 ## What counts
 
@@ -36,4 +61,4 @@ Only the platform and merchant are common to the connection and sync records. A 
 
 ## Test without a live database
 
-Run `node --test tests/merchant-activation.test.mjs` with PostgreSQL server tools installed and `pg_config` on your path. The test creates a temporary database on a private Unix socket, loads the fixture and deletes the cluster on exit. It runs in the Ubuntu CI job and skips locally if the tools are unavailable.
+Run `node --test tests/merchant-activation.test.mjs` with PostgreSQL server tools installed and `pg_config` on your path. The database test runs both exports on a temporary cluster with a private Unix socket and deletes it on exit. It runs in Ubuntu CI and skips locally if the tools are unavailable. The scheduling, validation and failure tests require only Node.
