@@ -3,10 +3,26 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
-import { checkpoints } from '../scripts/merchant-activation.mjs';
+import { checkpoints, weekly } from '../scripts/merchant-activation.mjs';
 
 const cli = resolve('scripts/merchant-activation.mjs');
 const counts = { newAccounts: 4, connected: 3, synced: 2, diagnostics: 1, connected24h: 2, synced24h: 1 };
+
+test('weekly export queries just the requested signup week, even on a late catch-up', () => {
+  const start = '2026-12-27';
+  const end = '2027-01-03';
+  const mature = Date.parse('2027-01-10T00:00:00Z');
+  assert.throws(() => weekly(start, mature - 1, assert.fail), /14 days/);
+  for (const now of [mature, Date.parse('2027-04-01')]) {
+    const calls = [];
+    const row = weekly(start, now, (from, to) => {
+      calls.push([from, to]);
+      return { start: from, end: to, ...counts, merchant_id: 'never exported' };
+    });
+    assert.deepEqual(calls, [[start, end]]);
+    assert.deepEqual(row, { start, end, ...counts });
+  }
+});
 
 test('each UTC checkpoint waits for seven full days after the signup week', () => {
   const baseline = '2024-02-22';
@@ -35,13 +51,16 @@ test('rejects invalid dates, failed snapshots and inconsistent counts', () => {
   const now = Date.parse('2025-04-01');
   for (const bad of ['2025-02-29', '2025-01-01T00:00:00Z', '2025-01-1', '2025-01-01;']) {
     assert.throws(() => checkpoints(bad, now, assert.fail), /baseline date/);
+    assert.throws(() => weekly(bad, now, assert.fail), /date/);
   }
   for (const invalid of [{ start: '2025-01-02' }, { newAccounts: -1 }, { diagnostics: 5 },
     { connected: 1 }, { connected24h: 4 }, { connected24h: 0 }, { synced: 0 },
     { synced24h: 0.5 }, { synced24h: undefined }]) {
-    assert.throws(() => checkpoints('2025-01-01', now, (start, end) => ({
-      start, end, ...counts, ...invalid,
-    })), /aggregate/);
+    for (const run of [weekly, checkpoints]) {
+      assert.throws(() => run('2025-01-01', now, (start, end) => ({
+        start, end, ...counts, ...invalid,
+      })), /aggregate/);
+    }
   }
   assert.throws(() => checkpoints('2025-01-01', now, (start, end) => {
     if (start === '2025-01-15') throw new Error('unavailable');
@@ -58,13 +77,21 @@ test('CLI suppresses child diagnostics and partial output on failure', t => {
       *) echo 'private fixture details' >&2; exit 1 ;;
     esac
   `, { mode: 0o700 });
-  const result = spawnSync(process.execPath, [cli, '--checkpoints', '2025-01-01'], {
-    env: { PATH: dir, PGSERVICE: 'fixture' }, encoding: 'utf8',
-  });
-  assert.equal(result.status, 1);
-  assert.equal(result.stdout, '');
-  assert.match(result.stderr, /Export unavailable/);
-  assert.doesNotMatch(result.stderr, /private fixture/);
+  for (const [args, service] of [
+    [['--checkpoints', '2025-01-01'], 'fixture'],
+    [['--week', '2025-01-15'], 'fixture'],
+    [['--week', '2025-01-01'], ' '],
+    [['--week', '2025-01-01', 'extra'], 'fixture'],
+    [['--unknown', '2025-01-01'], 'fixture'],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      env: { PATH: dir, PGSERVICE: service }, encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Export unavailable/);
+    assert.doesNotMatch(result.stderr, /private fixture/);
+  }
 });
 
 // Linux can install pg_config from a different release than the server.
@@ -166,10 +193,11 @@ test('merchant activation reports only confirmed outcomes within each signup’s
   });
   const config = join(dir, 'pg_service.conf');
   writeFileSync(config, `[local_fixture]\nhost=${dir}\nuser=fixture\ndbname=postgres\n`);
-  const output = execFileSync(process.execPath, [cli, '--checkpoints', '2025-01-01'], {
+  const exportJson = (mode, start) => JSON.parse(execFileSync(process.execPath, [cli, mode, start], {
     env: { ...env, PATH: bin, PGSERVICEFILE: config, PGSERVICE: 'local_fixture' }, encoding: 'utf8',
-  });
-  assert.deepEqual(JSON.parse(output), {
+  }));
+  const output = exportJson('--checkpoints', '2025-01-01');
+  assert.deepEqual(output, {
     baseline: '2025-01-01',
     cohorts: [
       { start: '2025-01-01', end: '2025-01-08', newAccounts: 6, connected: 5, synced: 4,
@@ -180,6 +208,9 @@ test('merchant activation reports only confirmed outcomes within each signup’s
         diagnostics: 0, connected24h: 0, synced24h: 0 },
     ],
   });
+  for (const row of output.cohorts) {
+    assert.deepEqual(exportJson('--week', row.start), row);
+  }
   // A later Shopify claim keeps the original connection and onboarding date.
   run('psql', db, "INSERT INTO users VALUES ('unclaimed', 'merchant');");
   assert.deepEqual(report('2025-01-01', '2025-01-08'), {

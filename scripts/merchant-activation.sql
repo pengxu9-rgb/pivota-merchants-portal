@@ -81,7 +81,7 @@ SELECT json_build_object(
     'newAccounts', (SELECT count(*) FROM cohort),
     'connected', (SELECT count(DISTINCT merchant_id) FROM connections),
     'synced', (SELECT count(*) FROM synced),
-    -- Only the checkpoint export opts in. Keep the weekly JSON unchanged.
+    -- Both Node exports opt in. Keep the original direct psql output unchanged.
 \if :{?include_first_day}
     'connected24h', (SELECT count(DISTINCT merchant_id) FROM connections WHERE connected_at < first_day_cutoff),
     'synced24h', (SELECT count(*) FROM synced WHERE first_day),
