@@ -24,7 +24,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser.
 
 ## Measuring store connections
 
-The [merchant activation report](docs/merchant-activation.md) counts new accounts that connected a store and synced a catalog within seven days. Product-link checks have their own count.
+The [merchant activation report](docs/merchant-activation.md) counts new accounts that connected a store and synced a catalog within seven days. Its [checkpoint export](docs/merchant-activation.md#compare-signup-weeks) also measures the first 24 hours for the baseline and the weeks starting two and four weeks later. Product-link checks have their own count.
 
 ## Deployment
 
