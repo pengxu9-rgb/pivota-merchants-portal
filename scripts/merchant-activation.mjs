@@ -15,14 +15,14 @@ function readWeek(start, end) {
   return JSON.parse(result);
 }
 
-export function checkpoints(baseline, now = Date.now(), query = readWeek) {
+function readCohorts(baseline, offsets, now, query) {
   const first = Date.parse(baseline);
   if (!/^\d{4}-\d\d-\d\d$/.test(baseline) || !Number.isFinite(first) ||
       baseline.startsWith('0000') || isoDay(first) !== baseline) {
     throw new Error('Expected a UTC baseline date in YYYY-MM-DD format');
   }
   const cohorts = [];
-  for (const offset of [0, 2, 4]) {
+  for (const offset of offsets) {
     const from = first + offset * week;
     // Include the entire signup week plus the final registration's seven days.
     if (now < from + 2 * week) break;
@@ -40,16 +40,25 @@ export function checkpoints(baseline, now = Date.now(), query = readWeek) {
     cohorts.push({ start, end, ...counts });
   }
   if (!cohorts.length) throw new Error('Baseline must be at least 14 days old');
-  return { baseline, cohorts };
+  return cohorts;
+}
+
+export function checkpoints(baseline, now = Date.now(), query = readWeek) {
+  return { baseline, cohorts: readCohorts(baseline, [0, 2, 4], now, query) };
+}
+
+export function weekly(start, now = Date.now(), query = readWeek) {
+  return readCohorts(start, [0], now, query)[0];
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv[2] !== '--checkpoints' || process.argv.length !== 4) throw new Error();
-    console.log(JSON.stringify(checkpoints(process.argv[3])));
+    const [, , mode, start] = process.argv;
+    if (process.argv.length !== 4 || !['--checkpoints', '--week'].includes(mode)) throw new Error();
+    console.log(JSON.stringify(mode === '--week' ? weekly(start) : checkpoints(start)));
   } catch {
     // psql diagnostics and malformed input may include connection or account details.
-    console.error('Export unavailable. Use node scripts/merchant-activation.mjs --checkpoints YYYY-MM-DD with a baseline at least 14 days old. Check read-only PGSERVICE and docs/merchant-activation.md.');
+    console.error('Export unavailable. Use node scripts/merchant-activation.mjs (--week|--checkpoints) YYYY-MM-DD with a start date at least 14 days old. Check read-only PGSERVICE and docs/merchant-activation.md.');
     process.exitCode = 1;
   }
 }

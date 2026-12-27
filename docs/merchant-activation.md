@@ -1,5 +1,19 @@
 # Seven-day merchant activation
 
+## Weekly partner report
+
+The [marketing report](https://github.com/pengxu9-rgb/pivota-marketing/blob/main/docs/partner-report.md) runs this command from a trusted checkout. Install Node 22 or newer and `psql` on the reporting machine. Set `PGSERVICE` for this command to an approved read-only replica profile. Keep its credentials outside the repositories, frontend builds and report files.
+
+```sh
+PGSERVICE=merchant_reporting node scripts/merchant-activation.mjs --week 2026-12-27
+```
+
+Use the **signup week's first UTC date** as the argument. This example covers 27 December through 2 January inclusive. Run it on or after 10 January 2027 at 00:00 UTC, allowing for replica lag and checking retention. A late run still queries only the requested week.
+
+On success, save the single JSON object as `2026-12-27/merchant.json` in the private report directory. It includes the seven-day counts below plus `connected24h` and `synced24h`, with the same definitions as the checkpoint export. Preserve the first verified snapshot. An immature week, missing service, query failure or invalid aggregate returns a nonzero exit code with no JSON. Keep the week unavailable until a successful retry.
+
+## Direct SQL export
+
 Run the [aggregate query](../scripts/merchant-activation.sql) against an approved read-only PostgreSQL replica with the backend schema. Use your existing PostgreSQL connection configuration. The portal does not need database access. The command below selects merchants who registered in one complete UTC week.
 
 ```sh
@@ -61,4 +75,4 @@ Only the platform and merchant are common to the connection and sync records. A 
 
 ## Test without a live database
 
-Run `node --test tests/merchant-activation.test.mjs` with PostgreSQL server tools installed and `pg_config` on your path. The database test runs both exports on a temporary cluster with a private Unix socket and deletes it on exit. It runs in Ubuntu CI and skips locally if the tools are unavailable. The scheduling, validation and failure tests require only Node.
+Run `node --test tests/merchant-activation.test.mjs` with PostgreSQL server tools installed and `pg_config` on your path. The database test runs all three exports on a temporary cluster with a private Unix socket and deletes it on exit. It runs in Ubuntu CI and skips locally if the tools are unavailable. The scheduling, validation and failure tests require only Node.
