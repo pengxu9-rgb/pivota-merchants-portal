@@ -110,6 +110,7 @@ module.exports = ({ check, render, h, text, assert }) => {
       assert.match(copy, /MerchPaz attributes qualifying sales.*separately from order confirmation/);
       assert.match(copy, /Returns and cancellations can reverse credit.*Sandbox orders earn nothing/);
       assert.match(copy, /approved link unchanged.*does not carry over third-party affiliate tracking/);
+      assert.match(copy, /overlapping claims.*count each qualifying sale once/);
       assert.match(copy, /disclose any commission alongside the offer/i);
     }
   });

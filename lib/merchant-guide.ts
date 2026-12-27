@@ -18,7 +18,7 @@ const referralSummary =
 const referralLinks =
   "For Pivota referrals to store checkout, pass the approved link unchanged. Standard AgenPaz checkout does not carry over third-party affiliate tracking. Choose the route before starting an order.";
 const saleAndCommission =
-  "The selling store records the sale and handles fulfillment, customer service, returns and refunds. The referring store can earn a separate commission. MerchPaz attributes qualifying sales. Pivota verifies the referral separately from order confirmation. Returns and cancellations can reverse credit. Sandbox orders earn nothing.";
+  "The selling store records the sale and handles fulfillment, customer service, returns and refunds. The referring store can earn a separate commission. MerchPaz attributes qualifying sales. Pivota verifies the referral separately from order confirmation. Resolve overlapping claims with Pivota and count each qualifying sale once. Returns and cancellations can reverse credit. Sandbox orders earn nothing.";
 
 type Resource = { label: string; href: string };
 const links = {
